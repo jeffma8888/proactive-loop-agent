@@ -1293,7 +1293,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--run-dir",
         required=True,
         type=_nonempty_path,
-        help="A run-<id> directory to resume.",
+        help=(
+            "A run-<id> directory to resume, or the bare run id `runs` prints "
+            "(resolved under the state dir when no such path exists)."
+        ),
     )
     p_resume.add_argument(
         "--json",
@@ -1505,8 +1508,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--run-dir",
         type=_nonempty_path,
         help=(
-            "A run-<id> directory to trace (default: the newest run under the state dir, "
-            "by checkpoint created_at)."
+            "A run-<id> directory to trace, or the bare run id `runs` prints (resolved "
+            "under the state dir when no such path exists; default: the newest run "
+            "under the state dir, by checkpoint created_at)."
         ),
     )
     p_trace.add_argument(
@@ -2772,6 +2776,25 @@ def _run_dir_guard(run_dir: Path) -> str | None:
     if run_dir.exists() and not run_dir.is_dir():
         return f"--run-dir is not a directory: {run_dir}"
     return None
+
+
+def _resolve_run_id(args: argparse.Namespace, run_dir: Path) -> Path:
+    """Resolve a bare run id (``run-<id>``, as ``runs`` prints it) under the state dir.
+
+    WHY: the ``runs`` table names each run by its id, and the state dir is rarely
+    the cwd, so pasting that id into ``--run-dir`` used to miss. Path first, then
+    id: a ``run_dir`` that exists is returned untouched, as is any value with more
+    than one path component (or ``.``/``..``), so every real path keeps its
+    byte-identical behaviour. Only a bare name that exists nowhere is retried as
+    ``<state-dir>/<name>``, and only when that is a directory. Otherwise the input
+    comes back unchanged, so the caller's "no checkpoint found in <value>" message
+    still names what the user typed. The state dir is resolved lazily, on that
+    fallback alone.
+    """
+    if run_dir.exists() or len(run_dir.parts) != 1 or run_dir.name in {"", ".", ".."}:
+        return run_dir
+    candidate = _settings(args).state_dir / run_dir
+    return candidate if candidate.is_dir() else run_dir
 
 
 def _out_target_guard(out: Path, *, flag: str = "--out") -> str | None:
@@ -6474,7 +6497,7 @@ def _cmd_resume(args: argparse.Namespace) -> int:
     verb blindly and ``GoalLoop`` would otherwise re-open a finished goal, re-spend
     its budget and re-run its ACT tools.
     """
-    run_dir = Path(args.run_dir)
+    run_dir = _resolve_run_id(args, Path(args.run_dir))
     msg = _run_dir_guard(run_dir)
     if msg is not None:
         print(f"error: {msg}", file=sys.stderr)
@@ -7052,7 +7075,7 @@ def _cmd_trace(args: argparse.Namespace) -> int:
         print(f"tracing newest run: {newest}", file=sys.stderr)
         run_dir = newest
     else:
-        run_dir = Path(args.run_dir)
+        run_dir = _resolve_run_id(args, Path(args.run_dir))
         msg = _run_dir_guard(run_dir)
         if msg is not None:
             print(f"error: {msg}", file=sys.stderr)

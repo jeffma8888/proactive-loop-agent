@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-607
+    lenses: hardening/DX, integration-and-adoption
+    - Candidate A1 -- a Ctrl-C'd `dispatch`/`run` says WHICH run it left resumable: `interrupted: resume with pla resume --run-dir <dir>`
+    - Candidate A2 -- a malformed budget env var (`PLA_MAX_SECONDS=abc`) stops bricking the read-only inspection verbs
+    - Candidate A3 -- the ACT sandbox file tools pass `encoding="utf-8"`, proven under `-X warn_default_encoding -W error::EncodingWarning`
+    - Candidate B1 -- `resume` / `trace --run-dir` accept the bare RUN ID that `pla runs` prints, resolved under `--state-dir`
+    - Candidate B2 -- `run` / `dispatch` / `resume --fail-unless-done`: an opt-in exit-5 gate when the run ends `budget_exhausted` or `failed`
+    - Candidate B3 -- `make demo` (CI's on-ramp) gives the `watch --out-dir` -> `diff --dir` / `trend --dir` stream its first executable consumer
+    winner: B1
+    ship: pending (not yet decided)
   iter-606
     lenses: new-capability, hardening/DX
     - Candidate A1 -- `watch --exit-on-new`: the watcher exits 5 on the first tick that surfaces a goal the previous tick did not have
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- a malformed BUDGET env var (`PLA_MAX_SECONDS=abc`) stops bricking read-only verbs that never spend a budget
     - Candidate B3 -- the ACT sandbox's file tools read and write UTF-8 explicitly, proven under `-X warn_default_encoding -W error::EncodingWarning`
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 8178a30
   iter-605
     lenses: narrative-and-docs, new-capability
     - Candidate A1 -- OPERATOR PIN 11-28: README:118 "an edited file misses by construction" is scoped to the four digest-keyed memos, and the pyc-vouch stat-key limit is named
@@ -3179,4 +3189,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-315 scouted iterations
+316 scouted iterations
