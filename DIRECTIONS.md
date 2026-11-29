@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-605
+    lenses: narrative-and-docs, new-capability
+    - Candidate A1 -- OPERATOR PIN 11-28: README:118 "an edited file misses by construction" is scoped to the four digest-keyed memos, and the pyc-vouch stat-key limit is named
+    - Candidate A2 -- README exit-code row 2 and `_EXIT_CODES[2]` name the exit-2 causes they omit today: `trend --dir` missing, bare `trace` with no checkpointed run, an empty path flag
+    - Candidate A3 -- README "`make demo` runs the following" shows 1 of the recipe's graded steps; document the full recipe (incl. the fixture `touch` step) and lock README-vs-Makefile drift
+    - Candidate B1 -- OPERATOR PIN 11-28: scope README:118 "an edited file misses by construction" to the four digest-keyed memos and name the PYC_VOUCH_MEMO stat-key limit
+    - Candidate B2 -- `pla explain --decision auto_dispatch|needs_approval|blocked` narrows the whole-slate audit to one gate verdict
+    - Candidate B3 -- `pla trace --step N` prints one step's FULL, untruncated output in human form
+    winner: A1
+    ship: pending (not yet decided)
   iter-604
     lenses: performance-and-throughput, narrative-and-docs
     - Candidate A1 -- under `watch`, text_source keeps a bounded stat-keyed text cache ACROSS ticks, so an idle tick stops re-reading 412 unchanged files
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- exit-code-2 causes disagree in BOTH directions between `_EXIT_CODES` (the declared contract) and the README table; add a probe-driven cause census
     - Candidate B3 -- README "`make demo` runs the following" shows 1 of the recipe's 8 graded steps; 3 of its 5 consumers are never said to run in the demo
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED add54bf
   iter-603
     lenses: simplification-and-deletion, performance-and-throughput
     - Candidate A1 -- one empty-path rule: the 4 `--workspace` args take 600's parse-time `type=_nonempty_path`, deleting 595's hand-rolled empty branch in `_checked_workspace`
@@ -3159,4 +3169,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-313 scouted iterations
+314 scouted iterations
