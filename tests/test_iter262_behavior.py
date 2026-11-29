@@ -21,6 +21,8 @@ red public build. So this module defines no ``test_``-prefixed function at all: 
 a bank of oracle arms, and one already-collected function calls it. Every assertion
 here therefore still runs on every ``uv run pytest``, for zero new items. (The looser
 ``SUITE_SIZE_SLACK`` gauge reports ``headroom=401``; it is not the gauge that binds.)
+SUPERSEDED in factory iter 609: with room under the floor, ``test_iter384_arms``
+at the bottom of this module now collects the arms under their own name.
 
 WHAT IT GRADES, and why these arms and not a re-derivation of the sibling's. The
 arms already living in ``tests/test_iter253_behavior.py`` (``_b297_1`` ... ``_b297_5``)
@@ -231,8 +233,8 @@ def _assert_meta_key_set(run_dir: Path, *, verb: str, behavior: str) -> dict[str
 def iter384_arms(root: Path) -> None:
     """Every arm this module owns, in dependency order.
 
-    Called from ONE already-collected test function, so these assertions cost zero
-    new collected items (see this module's docstring for why that is binding).
+    Collected as ``test_iter384_arms`` below since factory iter 609. Until then it
+    ran inside ``test_iter253::test_b6`` for zero new items (see this module's docstring).
     """
     workspace = _stamped_workspace(root / "ws")
     _arm_1_run_records_exactly_the_four_keys(root, workspace)
@@ -467,3 +469,8 @@ def _arm_6_the_dispatch_record_is_read_as_a_number_not_a_status(
         "('budget_exhausted', 1) means only the persisted status was read, never the "
         "number."
     )
+
+
+def test_iter384_arms(tmp_path: Path) -> None:
+    """The arms above, collected under their own name (factory iter 609)."""
+    iter384_arms(tmp_path)

@@ -377,8 +377,6 @@ def test_b5_a_non_positive_or_non_integer_value_is_refused_at_parse_time(
 
 def test_b6_the_flag_bounds_the_real_run_and_the_bound_is_the_flags_doing(
     runs: dict[str, dict],
-    workspace: Path,
-    tmp_path: Path,
 ) -> None:
     """Behavior 6: `--max-iterations N` makes the run record exactly N iterations
     for N in (1, 2), and `--max-llm-calls` bounds the call budget independently --
@@ -410,46 +408,6 @@ def test_b6_the_flag_bounds_the_real_run_and_the_bound_is_the_flags_doing(
         f"budget; it spent {calls1['iterations_used']} iteration(s) against the "
         f"control's {control['iterations_used']}"
     )
-
-    # ------------------------------------------------------------------ #
-    # EXTENSION, factory iter 297: the same bound, one verb later.
-    #
-    # A bound that only holds for the invocation that named it is not a
-    # bound, so this iteration's Expected Behaviors 1-5 (the run RECORDS
-    # its effective budget and `resume` continues under it) are graded
-    # here, inside the function that already owns "the bound is real".
-    #
-    # WHY they are helper calls and not five new `test_` functions: live
-    # collection sits at 5,998 against a published `N,N00+` floor whose
-    # rounding window (`live // 100 * 100 == floor` AND `(live + 1) // 100
-    # * 100 == floor`, pinned in five shipped modules) makes 5,999 a RED
-    # public build. Extending an already-collected function buys the
-    # oracles for zero new collected items; each helper still names its
-    # own behavior in every assertion message.
-    # ------------------------------------------------------------------ #
-    _b297_1_the_effective_budget_is_recorded(tmp_path, workspace)
-    _b297_2_resume_obeys_the_recorded_bound(tmp_path, workspace)
-    _b297_2b_the_recorded_bound_is_read_not_merely_the_status(tmp_path, workspace)
-    _b297_3_the_environment_still_overrides_the_record(tmp_path, workspace)
-    _b297_4_an_absent_or_null_record_still_resumes(tmp_path, workspace)
-    _b297_5_a_corrupt_record_is_loud_not_silent(tmp_path, workspace)
-
-    # ------------------------------------------------------------------ #
-    # EXTENSION, factory iter 297 (second opinion, written independently).
-    #
-    # `tests/test_iter262_behavior.py` grades the two Expected Behaviors the
-    # arms above leave ungraded -- `meta.json` carries EXACTLY the four keys,
-    # and `dispatch` records them too -- then re-grades behaviors 3-5 across
-    # the dispatch -> resume boundary. It is imported HERE, inside the
-    # function body, rather than at module scope: that module imports this
-    # one's harness helpers at ITS module scope, so a top-level import back
-    # would be a cycle.
-    #
-    # Same zero-new-collected-items reason as the block above.
-    # ------------------------------------------------------------------ #
-    from tests.test_iter262_behavior import iter384_arms
-
-    iter384_arms(tmp_path)
 
 
 # --------------------------------------------------------------------------- b7
@@ -955,3 +913,38 @@ def _b297_5_a_corrupt_record_is_loud_not_silent(root: Path, workspace: Path) -> 
         f"{listing.stdout}"
     )
     (run_dir / "meta.json").write_text(pristine, encoding="utf-8")
+
+
+# ------------------------------------------------------------------ b297 arms
+#
+# Factory iter 297 graded "the run RECORDS its effective budget and `resume`
+# continues under it" through the six harnesses above. They used to run in series
+# inside `test_b6`, which made it one ~6.5 s item that worksteal could not split and
+# reported every failure under b6's name. Since factory iter 609, each harness has
+# its own collected wrapper, named after the harness.
+
+
+def test_b297_1_the_effective_budget_is_recorded(tmp_path: Path, workspace: Path) -> None:
+    _b297_1_the_effective_budget_is_recorded(tmp_path, workspace)
+
+
+def test_b297_2_resume_obeys_the_recorded_bound(tmp_path: Path, workspace: Path) -> None:
+    _b297_2_resume_obeys_the_recorded_bound(tmp_path, workspace)
+
+
+def test_b297_2b_the_recorded_bound_is_read_not_merely_the_status(
+    tmp_path: Path, workspace: Path
+) -> None:
+    _b297_2b_the_recorded_bound_is_read_not_merely_the_status(tmp_path, workspace)
+
+
+def test_b297_3_the_environment_still_overrides_the_record(tmp_path: Path, workspace: Path) -> None:
+    _b297_3_the_environment_still_overrides_the_record(tmp_path, workspace)
+
+
+def test_b297_4_an_absent_or_null_record_still_resumes(tmp_path: Path, workspace: Path) -> None:
+    _b297_4_an_absent_or_null_record_still_resumes(tmp_path, workspace)
+
+
+def test_b297_5_a_corrupt_record_is_loud_not_silent(tmp_path: Path, workspace: Path) -> None:
+    _b297_5_a_corrupt_record_is_loud_not_silent(tmp_path, workspace)

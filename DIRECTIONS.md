@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-609
+    lenses: simplification-and-deletion, performance-and-throughput
+    - Candidate A1 -- one `_require_stream_slates(dir, need, purpose)` reader for `diff --dir` and `trend --dir`; delete trend's dead index re-parse
+    - Candidate A2 -- one FIFO `remember_bounded(memo, key, value, cap)` replaces the 5 hand-copied memo-eviction bodies in the collectors
+    - Candidate A3 -- `scan` and `run` share one `_snapshot_out_or_refuse(args)` pre-check instead of two copy-pasted guard blocks
+    - Candidate B1 -- test_iter177's `test_b09_a_missing_slate...` stops spawning ~16 serial console-script children: the 12-arm shapes x flags sweep runs in-process through `cli.main`
+    - Candidate B2 -- test_iter253's `test_b6_...` un-bundles its serial `_b297_*` resume harnesses into their own collected tests, so worksteal spreads them across workers
+    - Candidate B3 -- the suite's single longest item, test_iter142 `test_eb8_...` (25.86 s loaded vs 3.25 s isolated, an 8x contention inflation), starts FIRST, via a conftest longest-first ordering hook on a pinned 3-item list
+    winner: B2
+    ship: pending (not yet decided)
   iter-608
     lenses: integration-and-adoption, simplification-and-deletion
     - Candidate A1 -- `dispatch` / `explain` / `verify --slate DIR` accept a `watch --out-dir` stream dir and read its newest `slate-<NNN>.json`
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- one stream-dir reader for `diff --dir` and `trend --dir`; delete the dead re-parse of the slate index
     - Candidate B3 -- one `_refuse(msg) -> int` owns the 9 hand-copied `print(f"error: {msg}") ; return 2` tails
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 06f182e
   iter-607
     lenses: hardening/DX, integration-and-adoption
     - Candidate A1 -- a Ctrl-C'd `dispatch`/`run` says WHICH run it left resumable: `interrupted: resume with pla resume --run-dir <dir>`
@@ -3199,4 +3209,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-317 scouted iterations
+318 scouted iterations
