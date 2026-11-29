@@ -2247,9 +2247,13 @@ def main(argv: list[str] | None = None) -> int:
     legibly on its loudest surface -- the CLI -- rather than dumping a
     stacktrace on foreseeable input. ``SystemExit`` and ``KeyboardInterrupt``
     subclass ``BaseException`` (not ``Exception``), so they are outside the
-    tuple: argparse ``--help``/usage exits and Ctrl-C propagate unchanged. The
-    handlers' own codes 2/3/4 are ``return``ed before any exception fires, so
-    they pass through the boundary untouched.
+    tuple: argparse ``--help``/usage exits propagate unchanged, while Ctrl-C gets
+    its OWN arm after the tuple -- one ``interrupted`` line on stderr and exit
+    ``130`` (128 + SIGINT, the shell convention), because Ctrl-C is how an
+    unbounded ``watch`` is meant to end and a traceback there would dump
+    internals on the loop's normal stop gesture. The handlers' own codes 2/3/4
+    are ``return``ed before any exception fires, so they pass through the
+    boundary untouched.
     """
     parser = build_parser()
     args = parser.parse_args(argv)  # argparse SystemExit (help/usage) stays outside the guard
@@ -2269,6 +2273,11 @@ def main(argv: list[str] | None = None) -> int:
     except (LLMError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        # Ctrl-C is the documented way to stop an unbounded `watch`, so it gets one
+        # line and the shell's 128+SIGINT code, not a traceback.
+        print("interrupted", file=sys.stderr)
+        return 130
 
 
 # ---------------------------------------------------------------------------

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-606
+    lenses: new-capability, hardening/DX
+    - Candidate A1 -- `watch --exit-on-new`: the watcher exits 5 on the first tick that surfaces a goal the previous tick did not have
+    - Candidate A2 -- `diff --format markdown`: render the slate change feed as a GitHub-flavoured Markdown report
+    - Candidate A3 -- `trace --step N`: print one step's full, untruncated output in the human form
+    - Candidate B1 -- Ctrl-C ends `pla watch` (and any verb) with one `interrupted` line and exit 130, not a KeyboardInterrupt traceback
+    - Candidate B2 -- a malformed BUDGET env var (`PLA_MAX_SECONDS=abc`) stops bricking read-only verbs that never spend a budget
+    - Candidate B3 -- the ACT sandbox's file tools read and write UTF-8 explicitly, proven under `-X warn_default_encoding -W error::EncodingWarning`
+    winner: B1
+    ship: pending (not yet decided)
   iter-605
     lenses: narrative-and-docs, new-capability
     - Candidate A1 -- OPERATOR PIN 11-28: README:118 "an edited file misses by construction" is scoped to the four digest-keyed memos, and the pyc-vouch stat-key limit is named
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `pla explain --decision auto_dispatch|needs_approval|blocked` narrows the whole-slate audit to one gate verdict
     - Candidate B3 -- `pla trace --step N` prints one step's FULL, untruncated output in human form
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED f2d0d12
   iter-604
     lenses: performance-and-throughput, narrative-and-docs
     - Candidate A1 -- under `watch`, text_source keeps a bounded stat-keyed text cache ACROSS ticks, so an idle tick stops re-reading 412 unchanged files
@@ -3169,4 +3179,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-314 scouted iterations
+315 scouted iterations

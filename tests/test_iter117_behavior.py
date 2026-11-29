@@ -191,6 +191,17 @@ def _documented_codes(text: str) -> list[int]:
     return codes
 
 
+def _prose_signal_codes(text: str) -> set[int]:
+    """Codes the paragraph right after the exit-code table names as `exits `N``."""
+    rows = _documented_rows(text)
+    if not rows:
+        return set()
+    lines = text.splitlines()
+    tail = "\n".join(lines[rows[-1].lineno :])
+    paragraph = tail.split("\n#", 1)[0]
+    return {int(m) for m in re.findall(r"exits `(\d+)`", paragraph)}
+
+
 def _docstring_codes() -> set[int]:
     """Codes enumerated by ``main()``'s own RST bullet list."""
     doc = main.__doc__ or ""
@@ -366,7 +377,10 @@ def test_behavior5_returned_codes_are_a_nonempty_subset_of_documented_codes() ->
     """5. Every literally returned exit code has a README row (subset, not equality)."""
     census = _census(CLI_SOURCE.read_text(encoding="utf-8"))
     assert census.sites, "census found zero integer-constant returns in cli.py -- reader broken"
-    documented = set(_documented_codes(_readme_text()))
+    text = _readme_text()
+    # A signal exit (Ctrl-C -> 130) is documented in the prose sentence under the
+    # table, not as a row: it is not one of the six published codes (foundry iter 606).
+    documented = set(_documented_codes(text)) | _prose_signal_codes(text)
     undocumented = sorted(census.codes - documented)
     assert not undocumented, (
         f"cli.py returns exit code(s) {undocumented} that the README does not document; "

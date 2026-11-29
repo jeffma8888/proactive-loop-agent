@@ -737,6 +737,8 @@ likely to branch on an exit code.
 | 4 | NEEDS_APPROVAL — the goal is legitimate but sensitive, so it stops and waits for a person. Once a human has approved it, re-run the same command with `--yes`. |
 | 5 | A gate you armed tripped on a **finding** — the command itself succeeded and printed its normal output, but a gate you armed refused the result: a `--fail-on-kind` gate matched at least one reported signal (`pla signals --workspace . --fail-on-kind secret_file`), a `--fail-over N` budget saw **more** reported signals than `N` (`pla signals --workspace . --fail-over 30`), `verify --fail-on-unresolved` could not resolve a cited source against the snapshot (`pla verify --slate slate.json --snapshot snap.json --fail-on-unresolved`), `diff --fail-on-change` saw at least one added, removed or changed goal (`pla diff --dir .pla_runs/stream --fail-on-change`), or `trend --fail-on-persist N` saw a goal title in at least `N` ticks (`pla trend --dir .pla_runs/stream --fail-on-persist 3`). Not a fault (`1`) and not an empty result (`2`): this is the channel a pre-commit hook or a CI step branches on. Whichever gate tripped names itself on one `gate: ...` line on stderr; stdout is unchanged. |
 
+Ctrl-C (SIGINT) is not a fault: it is how an unbounded `pla watch` is meant to end, so any verb it interrupts prints one `interrupted` line on stderr and exits `130` (128 + SIGINT, the shell convention), never a traceback.
+
 ## Use as a library
 
 `pla` is the primary interface, but the layers underneath it are an importable,
