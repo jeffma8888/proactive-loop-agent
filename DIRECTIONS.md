@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-608
+    lenses: integration-and-adoption, simplification-and-deletion
+    - Candidate A1 -- `dispatch` / `explain` / `verify --slate DIR` accept a `watch --out-dir` stream dir and read its newest `slate-<NNN>.json`
+    - Candidate A2 -- `watch --json` emits one compact JSON object per LINE (JSON Lines), so a stream consumer can read tick by tick
+    - Candidate A3 -- `pla runs --status S --fail-on-match`: exit 5 when the narrowed listing is non-empty, so cron/CI can ask "is any run stuck?" without parsing `--json`
+    - Candidate B1 -- `runs` listing and `runs --prune` share ONE run-filter predicate; delete `_run_older_than`
+    - Candidate B2 -- one stream-dir reader for `diff --dir` and `trend --dir`; delete the dead re-parse of the slate index
+    - Candidate B3 -- one `_refuse(msg) -> int` owns the 9 hand-copied `print(f"error: {msg}") ; return 2` tails
+    winner: B1
+    ship: pending (not yet decided)
   iter-607
     lenses: hardening/DX, integration-and-adoption
     - Candidate A1 -- a Ctrl-C'd `dispatch`/`run` says WHICH run it left resumable: `interrupted: resume with pla resume --run-dir <dir>`
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `run` / `dispatch` / `resume --fail-unless-done`: an opt-in exit-5 gate when the run ends `budget_exhausted` or `failed`
     - Candidate B3 -- `make demo` (CI's on-ramp) gives the `watch --out-dir` -> `diff --dir` / `trend --dir` stream its first executable consumer
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 2448090
   iter-606
     lenses: new-capability, hardening/DX
     - Candidate A1 -- `watch --exit-on-new`: the watcher exits 5 on the first tick that surfaces a goal the previous tick did not have
@@ -3189,4 +3199,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-316 scouted iterations
+317 scouted iterations

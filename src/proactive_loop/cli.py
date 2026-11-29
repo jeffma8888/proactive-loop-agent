@@ -3633,11 +3633,11 @@ def _load_run_state(run_dir: Path) -> RunState | None:
 def _run_status_goal(run_dir: Path) -> tuple[str, str]:
     """Return ``(status, goal title)`` for *run_dir* from its checkpoint alone.
 
-    WHY a narrower reader than :func:`_run_row`: the selection paths (``run
-    --skip-done``, ``runs --prune --status/--goal``) decide on these two fields only,
-    so skipping ``meta.json`` and the ``artifacts/`` walk keeps their cost to one
-    checkpoint read per run as history grows. A missing or corrupt checkpoint yields
-    the same ``(no checkpoint)`` marker and empty goal ``_run_row`` reports.
+    WHY a narrower reader than :func:`_run_row`: ``run --skip-done`` decides on
+    these two fields only, so skipping ``meta.json`` and the ``artifacts/`` walk
+    keeps its cost to one checkpoint read per run as history grows. A missing or
+    corrupt checkpoint yields the same ``(no checkpoint)`` marker and empty goal
+    ``_run_row`` reports.
     """
     state = _load_run_state(run_dir)
     if state is None:
@@ -3645,22 +3645,13 @@ def _run_status_goal(run_dir: Path) -> tuple[str, str]:
     return state.status.value, state.goal.title
 
 
-def _run_older_than(run_dir: Path, days: float, now: datetime) -> bool:
-    """True when *run_dir*'s checkpoint ``created_at`` is MORE than *days* before *now*.
-
-    Fails closed: a missing or corrupt checkpoint has no age, so it returns False
-    and ``runs --older-than`` (listing and ``--prune``) never selects it. A naive
-    ``created_at`` (hand-edited checkpoint) is read as UTC rather than raising.
-    """
-    return _state_older_than(_load_run_state(run_dir), days, now)
-
-
 def _state_older_than(state: RunState | None, days: float, now: datetime) -> bool:
-    """The age arithmetic of :func:`_run_older_than`, on an already-loaded *state*.
+    """True when *state*'s ``created_at`` is MORE than *days* before *now*.
 
-    WHY split out: the ``runs`` listing loads each checkpoint once and decides every
-    filter from that one state, so it needs the age test without a second read.
-    ``None`` (missing or corrupt checkpoint) fails closed to False, as above.
+    Fails closed: ``None`` (a missing or corrupt checkpoint) has no age, so it
+    returns False and ``runs --older-than`` (listing and ``--prune``) never selects
+    it. A naive ``created_at`` (hand-edited checkpoint) is read as UTC rather than
+    raising. It takes an already-loaded state so no caller pays a second read.
     """
     if state is None:
         return False
@@ -3670,6 +3661,36 @@ def _state_older_than(state: RunState | None, days: float, now: datetime) -> boo
     # Float seconds, not timedelta(days=...): that raises OverflowError past
     # 999,999,999 days, a value _positive_float admits.
     return (now - created).total_seconds() > days * 86_400.0
+
+
+def _run_matches(
+    state: RunState | None,
+    *,
+    status: str | None,
+    goal_lower: str | None,
+    older_than: float | None,
+    now: datetime | None,
+) -> bool:
+    """The ONE ``--status`` / ``--goal`` / ``--older-than`` predicate of ``runs``.
+
+    The listing and ``--prune`` both ask it about each run's ONE loaded checkpoint,
+    so prune selects exactly what the listing shows by construction. ``None``
+    filters are skipped; a ``None`` state reads as ``(no checkpoint)``, goal ``""``
+    and no age. *now* is the caller's one clock read; without it ``older_than``
+    fails closed.
+    """
+    if older_than is not None:
+        if now is None or not _state_older_than(state, older_than, now):
+            return False
+    if status is not None:
+        run_status = state.status.value if state is not None else _NO_CHECKPOINT
+        if run_status != status:
+            return False
+    if goal_lower is not None:
+        run_goal = state.goal.title if state is not None else ""
+        if goal_lower not in run_goal.casefold():
+            return False
+    return True
 
 
 def _newest_run_dir(state_dir: Path) -> Path | None:
@@ -3823,14 +3844,14 @@ def _select_prunable(
       construction a DIRECT ``run-*`` child of *state_dir* -- never a nested
       ``state_dir/other/run-x``, never a plain file named ``run-x``, never a
       sibling of *state_dir*, and never a path built by string concatenation.
-    * ``status`` reads :func:`_run_status_goal`, the same checkpoint loader the
-      listing's ``_run_row`` uses, i.e. the exact value the listing prints, so prune
-      can never select a run ``runs --status`` would not show. A degraded ``(no checkpoint)`` row matches no ``RunStatus`` value and
-      is therefore excluded by any filter and included when none is given --
-      inherited from the listing, not re-implemented.
-    * ``goal`` reads the same persisted goal title (case-insensitive substring), so
-      prune can never select a run ``runs --goal`` would not show. Each candidate's
-      checkpoint is read ONCE for both filters, never meta or artifacts.
+    * ``status``, ``goal`` (case-insensitive substring of the persisted title) and
+      ``older_than`` are decided by :func:`_run_matches`, the listing's OWN
+      predicate, on the same checkpoint loader the listing's ``_run_row`` uses, so
+      prune can never select a run ``runs --status/--goal/--older-than`` would not
+      show. A degraded ``(no checkpoint)`` row is decided exactly as the listing
+      decides it -- inherited from the listing, not re-implemented. Each
+      candidate's checkpoint is read ONCE for all three filters, never meta or
+      artifacts.
     * Symlinks are REFUSED, not followed: ``_iter_run_dirs`` filters on
       ``is_dir()``, which follows links, so a symlinked ``run-evil`` IS listed
       today. ``shutil.rmtree`` on a symlink raises ``OSError``, and swallowing
@@ -3844,21 +3865,21 @@ def _select_prunable(
     the report and the deletion order deterministic across invocations.
     """
     candidates = _iter_run_dirs(state_dir)
-    if status is not None or goal is not None:
+    if status is not None or goal is not None or older_than is not None:
+        # The listing's own predicate on the listing's own loader, one read per run.
+        now = datetime.now(timezone.utc) if older_than is not None else None
         goal_lower = goal.casefold() if goal is not None else None
-        kept: list[Path] = []
-        for d in candidates:
-            run_status, run_goal = _run_status_goal(d)
-            if status is not None and run_status != status:
-                continue
-            if goal_lower is not None and goal_lower not in run_goal.casefold():
-                continue
-            kept.append(d)
-        candidates = kept
-    if older_than is not None:
-        # Same predicate as the listing, with one clock read per selection.
-        now = datetime.now(timezone.utc)
-        candidates = [d for d in candidates if _run_older_than(d, older_than, now)]
+        candidates = [
+            d
+            for d in candidates
+            if _run_matches(
+                _load_run_state(d),
+                status=status,
+                goal_lower=goal_lower,
+                older_than=older_than,
+                now=now,
+            )
+        ]
     selected: list[Path] = []
     refused: list[str] = []
     for candidate in candidates:
@@ -6651,13 +6672,13 @@ def _cmd_runs(args: argparse.Namespace) -> int:
     for d in _iter_run_dirs(settings.state_dir):
         seen += 1
         state = _load_run_state(d)
-        if now is not None and not _state_older_than(state, args.older_than, now):
-            continue
-        status = state.status.value if state is not None else _NO_CHECKPOINT
-        if args.status is not None and status != args.status:
-            continue
-        goal = state.goal.title if state is not None else ""
-        if goal_lower is not None and goal_lower not in goal.casefold():
+        if not _run_matches(
+            state,
+            status=args.status,
+            goal_lower=goal_lower,
+            older_than=args.older_than,
+            now=now,
+        ):
             continue
         rows.append(_run_row(d, state=state))
     if args.summary:

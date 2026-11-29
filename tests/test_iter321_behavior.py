@@ -165,12 +165,12 @@ def _iter579_filter_first(
     assert rc == 0 and json.loads(out)["runs"] == 2 and c[0] == n, (out, c)
     # B8: the one-argument helpers keep their contract.
     now = datetime.now(timezone.utc)
-    assert cli._run_older_than(sd / "run-a1", 1.0, now) is True
-    assert cli._run_older_than(sd / "run-a1", 1e6, now) is False
-    assert cli._run_older_than(sd / "run-c3", 1e-9, now) is False
-    assert cli._run_older_than(sd / "run-e5", 1.0, now) is True
+    assert cli._state_older_than(cli._load_run_state(sd / "run-a1"), 1.0, now) is True
+    assert cli._state_older_than(cli._load_run_state(sd / "run-a1"), 1e6, now) is False
+    assert cli._state_older_than(cli._load_run_state(sd / "run-c3"), 1e-9, now) is False
+    assert cli._state_older_than(cli._load_run_state(sd / "run-e5"), 1.0, now) is True
     young = datetime(2020, 3, 1, tzinfo=timezone.utc) + timedelta(hours=1)
-    assert cli._run_older_than(sd / "run-e5", 1.0, young) is False
+    assert cli._state_older_than(cli._load_run_state(sd / "run-e5"), 1.0, young) is False
     by_id = {r["run_id"]: r for r in full}
     for name in ("run-a1", "run-c3"):
         row = cli._run_row(sd / name)
