@@ -532,11 +532,17 @@ def test_b08_is_hidden_is_retained(module: str) -> None:
 
 @pytest.mark.parametrize("module", CONVERTED_NOW)
 def test_b08_import_os_is_removed(module: str) -> None:
-    """Spec behavior 8: ``os.walk`` was the only ``os`` use, so the import goes."""
+    """Spec behavior 8: ``os.walk`` is gone, and no ``import os`` is left dangling.
+
+    Amended in foundry iter 610: syntax_error's pyc-header probe now reads through
+    ``os.open``/``os.read``/``os.close``, a real ``os`` use, so the import may return
+    only alongside such a call. The behavior-8 intent (the walk moved to the shared
+    provider and no unused import survives) is unchanged.
+    """
     text = _source(module)
-    assert "import os" not in text, (
-        f"{module} still imports os; os.walk was its only os.* reference, so the "
-        "import must be removed rather than left dangling"
+    assert "os.walk(" not in text, f"{module} must not call os.walk any more"
+    assert "import os" not in text or re.search(r"\bos\.\w+\(", text), (
+        f"{module} still imports os with no os.* call left, so the import is dangling"
     )
 
 

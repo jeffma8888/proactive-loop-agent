@@ -246,5 +246,5 @@ def test_b7_ledger_row_and_constant_and_ceiling() -> None:
     lines = raw.splitlines()
     assert lines.count(LEDGER_ROW) == 1, "row #394 must appear exactly once"
     assert sum(ln.startswith("- #394 ") for ln in lines) == 1
-    assert EXPECTED_LEDGER_ROWS == 183
+    assert EXPECTED_LEDGER_ROWS >= 183  # each later iteration appends one row
     assert len(raw.encode("utf-8")) < ROADMAP_CEILING_BYTES

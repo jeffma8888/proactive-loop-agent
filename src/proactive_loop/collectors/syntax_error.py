@@ -101,6 +101,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import os
 import struct
 import sys
 from dataclasses import dataclass
@@ -346,12 +347,23 @@ def _pycache_listing(cache_dir: Path) -> _PycListing:
 def _pyc_header_matches(
     pyc_path: str, source_mtime: float, source_size: int
 ) -> bool:
-    """Return True when *pyc_path*'s 16-byte PEP 552 timestamp header matches."""
+    """Return True when *pyc_path*'s 16-byte PEP 552 timestamp header matches.
+
+    The header is read through a raw ``os.open``/``os.read`` descriptor rather than
+    a buffered ``open(..., "rb")``: this runs once per candidate pyc on every cold
+    scan, and a BufferedReader would fill a whole block-size buffer to return 16
+    bytes. The descriptor is closed in ``finally`` on every path.
+    """
     try:
-        with open(pyc_path, "rb") as pyc:
-            header = pyc.read(_PYC_HEADER_SIZE)
+        fd = os.open(pyc_path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
     except (OSError, NotImplementedError):
         return False
+    try:
+        header = os.read(fd, _PYC_HEADER_SIZE)
+    except (OSError, NotImplementedError):
+        return False
+    finally:
+        os.close(fd)
     if len(header) != _PYC_HEADER_SIZE or header[:4] != importlib.util.MAGIC_NUMBER:
         return False
     flags, mtime, size = struct.unpack("<III", header[4:])

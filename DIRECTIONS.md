@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-610
+    lenses: performance-and-throughput, narrative-and-docs
+    - Candidate A1 -- syntax_error's pyc-header probe reads its 16 bytes with `os.open` + `os.read` instead of a buffered `open(...,"rb")`
+    - Candidate A2 -- test_iter177's `test_b09_a_missing_slate...` runs its 12-arm goals-less sweep (3 shapes x 4 flag combos) in-process through `cli.main`
+    - Candidate A3 -- `proactive_loop.models` / `config` build their 9 pydantic schemas lazily (`defer_build=True`), so verbs that validate nothing stop paying for schema construction
+    - Candidate B1 -- `pla --help` (the declared machine-readable exit-code surface) never mentions the exit 130 that 606 shipped; add one pre-block note line and a 3-surface drift guard
+    - Candidate B2 -- three QUEUED ROADMAP rows misreport work that already shipped or figures that moved; restate them from `git log`, net-negative bytes
+    - Candidate B3 -- exit-code-1 prose disagrees with itself and omits a probed cause: README row 1 vs `_EXIT_CODES[1]` on `--scripted-responses`, and neither names a malformed `PLA_*` setting
+    winner: A1
+    ship: pending (not yet decided)
   iter-609
     lenses: simplification-and-deletion, performance-and-throughput
     - Candidate A1 -- one `_require_stream_slates(dir, need, purpose)` reader for `diff --dir` and `trend --dir`; delete trend's dead index re-parse
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- test_iter253's `test_b6_...` un-bundles its serial `_b297_*` resume harnesses into their own collected tests, so worksteal spreads them across workers
     - Candidate B3 -- the suite's single longest item, test_iter142 `test_eb8_...` (25.86 s loaded vs 3.25 s isolated, an 8x contention inflation), starts FIRST, via a conftest longest-first ordering hook on a pinned 3-item list
     winner: B2
-    ship: pending (not yet decided)
+    ship: PUSHED 3d3fd2c
   iter-608
     lenses: integration-and-adoption, simplification-and-deletion
     - Candidate A1 -- `dispatch` / `explain` / `verify --slate DIR` accept a `watch --out-dir` stream dir and read its newest `slate-<NNN>.json`
@@ -3209,4 +3219,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-318 scouted iterations
+319 scouted iterations
