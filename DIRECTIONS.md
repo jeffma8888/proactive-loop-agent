@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-611
+    lenses: narrative-and-docs, new-capability
+    - Candidate A1 -- `pla --help`'s exit-codes epilog never mentions the 130 that iter 606 shipped; add one note line BEFORE the `exit codes:` block, plus a help-vs-README-vs-code guard
+    - Candidate A2 -- restate four QUEUED/open ROADMAP rows that misreport the live code, from `git log -S`, at net-negative bytes
+    - Candidate A3 -- close ROADMAP #232: rename `test_catalog_has_sixteen_entries` (it asserts 17) and add a guard against count-words in test names that disagree with their asserts
+    - Candidate B1 -- `pla dispatch --max-iterations N / --max-llm-calls N / --max-seconds N`: the approval verb gets the per-run L1 budget that `run` already has
+    - Candidate B2 -- `pla explain --title TITLE`: audit one slate goal by its normalized title, the read-only sibling of `dispatch --title`
+    - Candidate B3 -- `pla diff --format markdown`: render the slate change feed as a paste-ready GitHub-flavoured Markdown report
+    winner: A1
+    ship: pending (not yet decided)
   iter-610
     lenses: performance-and-throughput, narrative-and-docs
     - Candidate A1 -- syntax_error's pyc-header probe reads its 16 bytes with `os.open` + `os.read` instead of a buffered `open(...,"rb")`
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- three QUEUED ROADMAP rows misreport work that already shipped or figures that moved; restate them from `git log`, net-negative bytes
     - Candidate B3 -- exit-code-1 prose disagrees with itself and omits a probed cause: README row 1 vs `_EXIT_CODES[1]` on `--scripted-responses`, and neither names a malformed `PLA_*` setting
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED af7d9e1
   iter-609
     lenses: simplification-and-deletion, performance-and-throughput
     - Candidate A1 -- one `_require_stream_slates(dir, need, purpose)` reader for `diff --dir` and `trend --dir`; delete trend's dead index re-parse
@@ -3219,4 +3229,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-319 scouted iterations
+320 scouted iterations

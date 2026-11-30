@@ -683,8 +683,21 @@ _EXIT_CODES: tuple[tuple[int, str], ...] = (
 _EPILOG_WIDTH = 78
 
 
+# The Ctrl-C note rendered ABOVE the ``exit codes:`` block. 130 is a SIGNAL exit
+# (128 + SIGINT) that `main` returns for every verb, not a verdict a handler picks,
+# so it is a note and NOT an `_EXIT_CODES` row: the 0..5 block below stays the
+# byte-identical verdict contract scripters parse, and this section sits before
+# it rather than after so that block still runs to EOF. Hard-wrapped by hand, so
+# no line starts with a bare integer a code-line parser could misread.
+_INTERRUPT_NOTE = (
+    "interrupts:\n"
+    "  Ctrl-C (SIGINT) ends any verb with one 'interrupted' line on stderr and\n"
+    "  exit status 130 (128 + SIGINT, the shell convention), never a traceback."
+)
+
+
 def _exit_code_epilog() -> str:
-    """Render `_EXIT_CODES` as an argparse-style ``exit codes:`` help section.
+    """Render `_INTERRUPT_NOTE`, then `_EXIT_CODES` as an ``exit codes:`` section.
 
     Mirrors argparse's own section shape -- a lowercase ``name:`` heading, then
     two-space-indented items -- so the block reads as part of the help rather
@@ -692,7 +705,7 @@ def _exit_code_epilog() -> str:
     of its line and continuation lines are indented past it, which is what lets
     a reader (or a drift guard) parse the section back into code/meaning pairs.
     """
-    lines = ["exit codes:"]
+    lines = [_INTERRUPT_NOTE, "", "exit codes:"]
     for code, meaning in _EXIT_CODES:
         lines.extend(
             textwrap.wrap(
