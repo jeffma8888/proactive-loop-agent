@@ -152,7 +152,8 @@ def _b1_b2_b3_b7_run_hints_print_quoted_title(
     sd = root / "S"
     rc, out, err = _pla(capsys, _run_argv(ws, script, sd, "--dry-run"))
     assert rc == 0, err
-    abs_slate = str((sd / "slate.json").resolve())
+    # Factory iter 613: a non-default state dir now rides on every hint (row #398).
+    abs_slate = f"{(sd / 'slate.json').resolve()} --state-dir {sd}"
     lines = out.splitlines()
 
     # B1: the top-goal line is followed by the exact --title hint, no --goal-id.
@@ -194,7 +195,7 @@ def _b4_b6_dispatch_preview_and_duplicate_fallback(
     slate = sd / "slate.json"
     doc = json.loads(slate.read_text(encoding="utf-8"))
     by_title = {str(g["title"]): str(g["id"]) for g in doc["goals"]}
-    abs_slate = str(slate.resolve())
+    abs_slate = f"{slate.resolve()} --state-dir {sd}"
 
     # B4: --goal-id and --title previews print the same --title real command; --yes only
     # for NEEDS_APPROVAL (whose dry-run already needs --yes, exit 4 otherwise, as before);
@@ -217,7 +218,7 @@ def _b4_b6_dispatch_preview_and_duplicate_fallback(
     dup = dict(doc, goals=[a, b, *doc["goals"]])
     dup_path = root / "dup.json"
     dup_path.write_text(json.dumps(dup), encoding="utf-8")
-    abs_dup = str(dup_path.resolve())
+    abs_dup = f"{dup_path.resolve()} --state-dir {sd}"
     for gid in ("aaaa00000001", "bbbb00000002"):
         rc, out, err = _pla(capsys, ["dispatch", "--dry-run", "--slate", str(dup_path), "--goal-id", gid, "--state-dir", str(sd)])
         assert rc == 0, err
@@ -281,3 +282,7 @@ def test_b1_to_b8_paste_hints_select_by_unique_title(
     _b1_b2_b3_b7_run_hints_print_quoted_title(tmp_path / "b1", capsys)
     _b4_b6_dispatch_preview_and_duplicate_fallback(tmp_path / "b4", capsys)
     _b5_b8_hint_survives_rescan_json_unchanged(tmp_path / "b5", capsys)
+    # Hosted (no new collected item; test_iter270's wall): foundry iter 613, row #398.
+    from tests.test_iter348_behavior import iter613_dispatch_hints_carry_state_dir
+
+    iter613_dispatch_hints_carry_state_dir(tmp_path / "iter613", monkeypatch, capsys)

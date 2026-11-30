@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-613
+    lenses: hardening/DX, integration-and-adoption
+    - Candidate A1 -- `resume` from another cwd sandboxes ACT to the WRONG workspace: meta.json records `workspace_root` exactly as typed (relative)
+    - Candidate A2 -- a malformed budget env var (`PLA_MAX_SECONDS=abc`) still bricks read-only verbs that never spend a budget
+    - Candidate A3 -- the ACT sandbox file tools still use the locale encoding: 6 unencoded `read_text()` / `write_text()` / `open("a")` sites in loop/tools.py
+    - Candidate B1 -- paste-ready `pla dispatch` commands drop the producer's `--state-dir`, so the approved run lands in `./.pla_runs`, where nothing that reads `st` can see it
+    - Candidate B2 -- `PLA_WORKSPACE_ROOT` is documented as `--workspace`'s env equivalent with default `.`, but no verb ever consults it
+    - Candidate B3 -- a `dispatch` that dies on a provider-config fault (exit 1) leaves a permanent `running` phantom run, which `runs`, `runs --json` and `trace` then report as the user's newest run
+    winner: B1
+    ship: pending (not yet decided)
   iter-612
     lenses: new-capability, hardening/DX
     - Candidate A1 -- `pla resume --max-iterations N / --max-llm-calls N / --max-seconds N`: raise an exhausted run's L1 budget on the command line and RECORD it
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- README says `PLA_MAX_LLM_CALLS` is a "Hard cap on total LLM calls", but `run --max-llm-calls 1` ends with `llm calls: 2` (and retries are not counted at all)
     - Candidate B3 -- an env-raised `resume` does not persist the bound it ran under, so the follow-up resume silently falls back to the exhausted one
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED a3f66c7
   iter-611
     lenses: narrative-and-docs, new-capability
     - Candidate A1 -- `pla --help`'s exit-codes epilog never mentions the 130 that iter 606 shipped; add one note line BEFORE the `exit codes:` block, plus a help-vs-README-vs-code guard
@@ -3239,4 +3249,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-321 scouted iterations
+322 scouted iterations

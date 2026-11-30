@@ -3,7 +3,7 @@
 A maturity/enhancement backlog layered on the shipped **v0.1.1**, grounded in
 [`SPEC.md`](SPEC.md). Everything here is a small, self-contained increment
 that raises the bar of an existing layer — L2 scout perception, L1 loop
-execution, L0 resilience/observability, or CLI/DX — without breaking the public
+execution, L0 resilience/observability, or CLI/DX — without breaking public
 contracts. Each iteration selects exactly one row.
 
 Ordering is by leverage on the product's thesis ("a proactivity layer that is
@@ -19,7 +19,7 @@ iteration's `pm.md`; the full verbatim history is in
 >
 > **Maintainers (including automated contributors): keep rows one line and terse.** Put a new row's full reasoning in your iteration's `pm.md`, not here.
 
-_Rows are dropped from this index once shipped, and only after verifying the row's full verbatim text is already in `ROADMAP_ARCHIVE.md`: **anything still listed below exists ONLY here, so never drop one without confirming the archive has it.** Shipping and retiring in the SAME commit is ENFORCED, not a convention -- see `settled_rows_needing_retirement`. Shipped rows keep a one-line Done-ledger record below._
+_Rows are dropped from this index once shipped, and only once its verbatim text is in `ROADMAP_ARCHIVE.md`: **anything still listed below exists ONLY here, so never drop one without confirming the archive has it.** Shipping and retiring in the SAME commit is ENFORCED, not a convention -- see `settled_rows_needing_retirement`. Shipped rows keep a one-line Done-ledger record below._
 
 | # | Enhancement | Layer | Value | Risk | Source | Status |
 |---|-------------|-------|-------|------|--------|--------|
@@ -233,3 +233,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #395 pyc probe: os.read (foundry iter 327)
 - #396 --help names Ctrl-C 130 (foundry iter 327)
 - #397 resume: cwd-safe (foundry iter 327)
+- #398 hints keep --state-dir (foundry iter 327)

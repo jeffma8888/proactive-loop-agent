@@ -5698,6 +5698,28 @@ def _pasteable_slate_arg(slate_path: Path) -> str:
     return str(slate_path.absolute())
 
 
+def _pasteable_state_dir_flag(settings: Settings) -> str:
+    """The `` --state-dir <abs>`` suffix a paste-ready ``pla dispatch`` command needs, or ``""``.
+
+    WHY: ``dispatch`` does NOT infer its state dir from ``--slate``; it uses its own
+    ``--state-dir`` / ``PLA_STATE_DIR`` / ``.pla_runs`` default. So a hint printed by a
+    ``run --state-dir st`` (or a ``dispatch --dry-run --state-dir st`` whose own preview
+    says ``run dir: st/run-<id>``) that omits the flag lands the approved run in
+    ``./.pla_runs`` -- invisible to ``runs`` / ``trace`` / ``resume`` / ``run --skip-done``
+    against ``st``, the registry the user just used.
+
+    WHY only off the built-in default: a default-state-dir hint stays byte-identical to
+    what it always printed, and pasting it resolves exactly as the producer's did when the
+    shell shares its cwd. Absolute for the reason :func:`_pasteable_slate_arg` gives;
+    passed through :func:`shlex.quote` so a state dir with a space still pastes as ONE
+    argument (an ordinary path comes back unchanged). An env-supplied ``PLA_STATE_DIR``
+    is spelled too: the pasting shell need not share the producer's environment.
+    """
+    if settings.state_dir == Settings.model_fields["state_dir"].default:
+        return ""
+    return f" --state-dir {shlex.quote(str(settings.state_dir.absolute()))}"
+
+
 def _dispatch_selector(goal: CandidateGoal, slate: GoalSlate) -> str:
     """The goal selector a paste-ready ``pla dispatch`` hint prints for *goal*.
 
@@ -5745,8 +5767,8 @@ def _render_dispatch_preview(
     """
     run_dir = settings.state_dir / f"run-{goal.id}"
     command = (
-        f"pla dispatch --slate {_pasteable_slate_arg(slate_path)} "
-        f"{_dispatch_selector(goal, slate)}"
+        f"pla dispatch --slate {_pasteable_slate_arg(slate_path)}"
+        f"{_pasteable_state_dir_flag(settings)} {_dispatch_selector(goal, slate)}"
     )
     if decision.decision == AutonomyDecision.NEEDS_APPROVAL:
         command += " --yes"
@@ -5764,7 +5786,7 @@ def _render_dispatch_preview(
 
 
 def _render_deferred_dispatches(
-    goals: Sequence[CandidateGoal], slate_path: Path, slate: GoalSlate
+    goals: Sequence[CandidateGoal], slate_path: Path, slate: GoalSlate, settings: Settings
 ) -> str:
     """The auto-approved goals ``run`` did NOT dispatch, each with a paste-ready command.
 
@@ -5789,7 +5811,7 @@ def _render_deferred_dispatches(
     """
     # Spelled ONCE, outside the loop: the token is the same for every goal listed, and
     # hoisting it keeps the rendered line short enough to stay one source line.
-    slate_arg = _pasteable_slate_arg(slate_path)
+    slate_arg = _pasteable_slate_arg(slate_path) + _pasteable_state_dir_flag(settings)
     # Count FIRST, then the goals in the caller's `ranked()` order: the header is the
     # accounting claim ("N were not run") and the lines are the evidence for it.
     lines = [
@@ -6387,8 +6409,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
         # The paste-ready spelling for the two command blocks below, held in a
         # SEPARATE local on purpose: `slate_path` itself still carries the caller's
         # spelling into `_run_json_payload`, whose `slate_path` key is a published
-        # document. See `_pasteable_slate_arg`.
-        slate_arg = _pasteable_slate_arg(slate_path)
+        # document. See `_pasteable_slate_arg`. The state-dir suffix rides on the same
+        # token so every hint below names the registry this run wrote to.
+        slate_arg = _pasteable_slate_arg(slate_path) + _pasteable_state_dir_flag(settings)
 
         ranked = slate.ranked()
         top: CandidateGoal | None = None
@@ -6439,7 +6462,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         # return, so the preview reports what the act it previews would report -- and
         # keeps the block out of `--json` stdout, since the whole body is redirected.
         if deferred:
-            print(_render_deferred_dispatches(deferred, slate_path, slate))
+            print(_render_deferred_dispatches(deferred, slate_path, slate, settings))
 
         if needs_approval:
             print(f"\n{len(needs_approval)} goal(s) need approval and were NOT auto-run:")
