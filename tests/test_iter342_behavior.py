@@ -117,7 +117,7 @@ def test_b1_trace_bare_id_matches_full_path(env, capsys, extra):
 
 
 # --- B2 ----------------------------------------------------------------------------------
-def test_b2_resume_bare_id_reports_state_dir_run_dir(env, capsys):
+def test_b2_resume_bare_id_reports_state_dir_run_dir(env, capsys, tmp_path, monkeypatch):
     sd, rid, _ = env
     rc, out, err = _call(
         [
@@ -134,6 +134,10 @@ def test_b2_resume_bare_id_reports_state_dir_run_dir(env, capsys):
     assert rc2 == 0
     statuses = {r["run_id"]: r["status"] for r in json.loads(out2)}
     assert payload["status"] == statuses[rid] == "budget_exhausted"
+    # Hosts foundry iter 612's resume-from-another-cwd oracle (no new collected item).
+    from tests.test_iter347_behavior import iter612_resume_artifacts_stay_in_run_dir
+
+    iter612_resume_artifacts_stay_in_run_dir(tmp_path / "iter612", monkeypatch, capsys)
 
 
 # --- B3 ----------------------------------------------------------------------------------

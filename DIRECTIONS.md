@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-612
+    lenses: new-capability, hardening/DX
+    - Candidate A1 -- `pla resume --max-iterations N / --max-llm-calls N / --max-seconds N`: raise an exhausted run's L1 budget on the command line and RECORD it
+    - Candidate A2 -- `pla verify --goal-id ID`: check one goal's cited sources before dispatching it
+    - Candidate A3 -- `pla trace --format markdown`: render one run's PLAN/ACT/CHECK transcript as a paste-ready GFM block
+    - Candidate B1 -- `resume` from another working directory writes the run's artifacts into a stray `<cwd>/st/run-<id>/artifacts/` tree, outside the state dir
+    - Candidate B2 -- README says `PLA_MAX_LLM_CALLS` is a "Hard cap on total LLM calls", but `run --max-llm-calls 1` ends with `llm calls: 2` (and retries are not counted at all)
+    - Candidate B3 -- an env-raised `resume` does not persist the bound it ran under, so the follow-up resume silently falls back to the exhausted one
+    winner: B1
+    ship: pending (not yet decided)
   iter-611
     lenses: narrative-and-docs, new-capability
     - Candidate A1 -- `pla --help`'s exit-codes epilog never mentions the 130 that iter 606 shipped; add one note line BEFORE the `exit codes:` block, plus a help-vs-README-vs-code guard
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `pla explain --title TITLE`: audit one slate goal by its normalized title, the read-only sibling of `dispatch --title`
     - Candidate B3 -- `pla diff --format markdown`: render the slate change feed as a paste-ready GitHub-flavoured Markdown report
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 5103bbe
   iter-610
     lenses: performance-and-throughput, narrative-and-docs
     - Candidate A1 -- syntax_error's pyc-header probe reads its 16 bytes with `os.open` + `os.read` instead of a buffered `open(...,"rb")`
@@ -3229,4 +3239,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-320 scouted iterations
+321 scouted iterations

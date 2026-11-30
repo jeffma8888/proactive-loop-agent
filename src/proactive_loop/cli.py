@@ -6549,9 +6549,10 @@ def _cmd_resume(args: argparse.Namespace) -> int:
     _apply_recorded_budget(args, run_dir, meta)
     settings = _settings(args)
     workspace_root = Path(meta.get("workspace_root", "."))
-    artifacts_dir = (
-        Path(state.artifacts_dir) if state.artifacts_dir else run_dir / _ARTIFACTS_NAME
-    )
+    # Derived from the RESOLVED run dir, never from the checkpoint's recorded
+    # `artifacts_dir`: that string is stored as typed (`st/run-<id>/artifacts` for a
+    # relative --state-dir), so a resume from another cwd wrote a stray tree there.
+    artifacts_dir = run_dir / _ARTIFACTS_NAME
 
     tools = ToolRegistry(workspace_root=workspace_root, artifacts_dir=artifacts_dir)
     # Report what the run HOLDS, not just what this process writes: `runs` counts
