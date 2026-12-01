@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-615
+    lenses: simplification-and-deletion, performance-and-throughput
+    - Candidate A1 -- OPERATOR PIN 11-30: re-anchor test_iter241::test_b09c to the #161-retiring commit's ROADMAP blob, drop the live 35,428 copies, restore "self-contained"
+    - Candidate A2 -- `_state_dir_guard` + `_run_dir_guard` become one `_not_a_directory_guard(path, *, flag)`, mirroring `_out_target_guard(out, *, flag=...)`
+    - Candidate A3 -- `explain --goal-id` and `policy --check-goal` render through one `_emit_gate_explanation(goal, settings, *, as_json)`, deleting the verbatim triplet
+    - Candidate B0 -- OPERATOR pin: retire the stale 35,428 ROADMAP ratchet, restore 'self-contained'
+    - Candidate B1 -- a scan with no runnable provider refuses BEFORE the collect, not after it
+    - Candidate B2 -- start the two git children when the scan begins, so they overlap the in-process collectors
+    winner: A1
+    ship: pending (not yet decided)
   iter-614
     lenses: integration-and-adoption, simplification-and-deletion
     - Candidate A1 -- a `run` / `dispatch` that ends `budget_exhausted` prints one paste-ready `hint: pla resume --run-dir <abs>` line on stderr
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `scan` and `run` share one `--snapshot` output pre-check instead of two copy-pasted guard blocks and two copies of its rationale comment
     - Candidate B3 -- `explain --goal-id` and `policy --check-goal` render through one `_emit_gate_explanation(goal, settings, as_json)` instead of two verbatim `gate()` + `_emit(...)` triplets
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 78edc47
   iter-613
     lenses: hardening/DX, integration-and-adoption
     - Candidate A1 -- `resume` from another cwd sandboxes ACT to the WRONG workspace: meta.json records `workspace_root` exactly as typed (relative)
@@ -3259,4 +3269,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-323 scouted iterations
+324 scouted iterations

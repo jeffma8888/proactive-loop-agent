@@ -127,8 +127,6 @@ def _b5_roadmap_row() -> None:
     lines = ROADMAP.read_text(encoding="utf-8").splitlines()
     rows = [ln for ln in lines if ln.startswith(ROW_PREFIX)]
     assert len(rows) == 1 and rows[0].endswith("(foundry iter 327)"), f"B5: rows {rows}"
-    size = ROADMAP.stat().st_size
-    assert size < 35_428, f"B6: ROADMAP.md is {size} B, not under the 35_428 B ratchet"
 
 
 def iter614_one_fifo_memo_body(monkeypatch: pytest.MonkeyPatch) -> None:

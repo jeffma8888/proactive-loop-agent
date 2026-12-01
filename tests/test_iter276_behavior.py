@@ -1,7 +1,8 @@
 """Black-box behavior tests for foundry iteration 318 -- six settled Done-ledger rows
 (#273-#278) shrink to terse stubs in ``ROADMAP.md`` while their full text moves VERBATIM
 into a block-quoted section of ``ROADMAP_ARCHIVE.md``, buying the index measured headroom
-under the ledger char pin ``tests/test_iter241_behavior.py::test_b09c`` owns.
+under the ledger char pin ``tests/test_iter241_behavior.py::test_b09c`` owned until iter
+615 retired it.
 
 WHY THIS ITERATION EXISTS. Every ship appends one Done-ledger row, and at HEAD the index
 sat one row under the pin, so the mandatory row was a guaranteed red that only a Markdown

@@ -25,7 +25,6 @@ from pathlib import Path
 from typing import Final
 
 from tests.test_iter264_behavior import EXPECTED_LEDGER_ROWS
-from tests.test_iter308_behavior import ROADMAP_CEILING_BYTES
 
 REPO: Final = Path(__file__).resolve().parents[1]
 TESTS: Final = REPO / "tests"
@@ -247,4 +246,3 @@ def test_b7_ledger_row_and_constant_and_ceiling() -> None:
     assert lines.count(LEDGER_ROW) == 1, "row #394 must appear exactly once"
     assert sum(ln.startswith("- #394 ") for ln in lines) == 1
     assert EXPECTED_LEDGER_ROWS >= 183  # each later iteration appends one row
-    assert len(raw.encode("utf-8")) < ROADMAP_CEILING_BYTES

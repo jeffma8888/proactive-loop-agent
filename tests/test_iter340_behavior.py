@@ -18,7 +18,6 @@ import re
 from pathlib import Path
 
 from tests.test_iter264_behavior import EXPECTED_LEDGER_ROWS
-from tests.test_iter308_behavior import ROADMAP_CEILING_BYTES
 
 REPO = Path(__file__).resolve().parents[1]
 README = REPO / "README.md"
@@ -187,4 +186,3 @@ def test_b9_roadmap_row_390_and_ledger() -> None:
     assert "(foundry iter 327)" in row
     assert "pyc" in row
     assert EXPECTED_LEDGER_ROWS >= 179
-    assert len(ROADMAP.read_bytes()) < ROADMAP_CEILING_BYTES

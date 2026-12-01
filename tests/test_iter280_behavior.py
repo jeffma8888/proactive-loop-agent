@@ -16,8 +16,8 @@ the "Rows shipped after iter-133" section, immediately after ``#282`` and before
 byte-for-byte behind field labels with no pipe; (3) ledger conservation: exactly one ``- #109 ``
 ship record, in ``ROADMAP.md`` only, appended after ``#298``, <= 120 chars, tagged
 ``(foundry iter 320)`` and naming SUPERSEDED / ``SPEC_CEILING_AFTER_SLICE`` / ``95_500`` /
-``#179/#270``; (4) ``ROADMAP.md`` stays under the binding ``test_iter241::test_b09c`` pin and
-the ``test_iter214`` 4,000-char headroom floor.
+``#179/#270``; (4) ``ROADMAP.md`` keeps the ``test_iter214`` 4,000-char headroom floor (the
+``test_iter241::test_b09c`` 35,428 pin this arm also copied was retired in iter 615).
 
 SPEC DRIFT RECORDED, NOT GRADED. pm.md predicted "index 20 -> 19", "net-negative bytes
 (< 34,529)" and "no test file changed"; four shipped oracles pin the index at >= 20 rows and
@@ -90,9 +90,8 @@ LABELLED_CELLS: Final[tuple[tuple[str, str], ...]] = (
     ),
 )
 
-#: Binding size pin on ROADMAP.md (test_iter241::test_b09c) and the operator cap with its
-#: 4,000-char headroom floor (test_iter214).
-ROADMAP_BINDING_CAP: Final[int] = 35_428
+#: The operator cap with its 4,000-char headroom floor (test_iter214). The 35,428 ratchet
+#: once copied here from test_iter241::test_b09c was retired in iter 615.
 ROADMAP_HARD_CAP: Final[int] = 40_000
 ROADMAP_HEADROOM_FLOOR: Final[int] = 4_000
 
@@ -178,16 +177,13 @@ def test_b3_ledger_conservation_and_the_superseded_narration() -> None:
 
 
 # ==========================================================================
-# Behavior 4 -- ROADMAP.md stays under the binding pin and the headroom floor
+# Behavior 4 -- ROADMAP.md keeps the headroom floor (the 35,428 pin was retired, iter 615)
 # ==========================================================================
 
 
 def test_b4_roadmap_stays_under_the_binding_pin_and_headroom_floor() -> None:
     text = _read(ROADMAP)
     chars = len(text)
-    size = len(text.encode("utf-8"))
-    assert chars < ROADMAP_BINDING_CAP, f"ROADMAP.md is {chars} chars; pin is {ROADMAP_BINDING_CAP}"
-    assert size < ROADMAP_BINDING_CAP, f"ROADMAP.md is {size} bytes; pin is {ROADMAP_BINDING_CAP}"
     assert ROADMAP_HARD_CAP - chars >= ROADMAP_HEADROOM_FLOOR, (
         f"only {ROADMAP_HARD_CAP - chars} chars of headroom under {ROADMAP_HARD_CAP}"
     )

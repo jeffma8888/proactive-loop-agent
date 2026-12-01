@@ -1,7 +1,7 @@
 # Enhancement Roadmap
 
 A maturity/enhancement backlog layered on the shipped **v0.1.1**, grounded in
-[`SPEC.md`](SPEC.md). Everything here is a small increment
+[`SPEC.md`](SPEC.md). Everything here is a small, self-contained increment
 that improves an existing layer — L2 scout perception, L1 loop
 execution, L0 resilience/observability, or CLI/DX — without breaking public
 contracts. Each iteration selects exactly one row.
@@ -235,3 +235,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #397 resume: cwd-safe (foundry iter 327)
 - #398 hints keep --state-dir (foundry iter 327)
 - #399 FIFO memo: one helper (foundry iter 327)
+- #400 retire 35,428 ratchet (foundry iter 327)

@@ -206,8 +206,8 @@ def _b4_spec_size_pin_holds() -> None:
         f"behavior 4: SPEC.md is {len(spec_bytes)} B, over the imported "
         f"test_iter281::SPEC_CEILING_BYTES = {SPEC_CEILING_BYTES} pin"
     )
-    # ROADMAP.md's `< 35_428` bound is owned by test_iter241::test_b09c and is deliberately
-    # NOT respelled here (test_iter172's census forbids a second bound on that document).
+    # ROADMAP.md's former `< 35_428` bound (test_iter241::test_b09c) was retired in iter 615;
+    # none is respelled here (test_iter172's census forbids a second bound on that document).
 
 
 def _b5_readme_collector_row_untouched() -> None:

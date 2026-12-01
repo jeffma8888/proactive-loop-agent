@@ -30,7 +30,8 @@ style), and from RUNNING the shipped ``pla`` console script. **No file under
 opened, and no ``git diff`` was consulted.**
 
 OFFLINE, DETERMINISTIC, FRESH-CLONE SAFE. Every path asserted on is TRACKED by
-git and resolved from ``__file__``: no network and no ``git`` invocation. The
+git and resolved from ``__file__``: no network, and the only ``git`` invocations
+are test_b09c's read-only ``git show`` / ``git ls-files`` (iter 615). The
 two behaviors that must EXECUTE the round trip (spec behaviors 4 and 5) do NOT
 read ``.pla_runs/`` -- that directory is gitignored and absent from a fresh
 clone, which is the iter-154 trap. They instead reproduce the gate's own two
@@ -1013,12 +1014,62 @@ def test_b09b_the_effective_ceiling_is_composed_from_both_live_guards() -> None:
     assert EFFECTIVE_ROADMAP_LIMIT == 36_000
 
 
+#: The commit that retired row #161. Its parent holds ROADMAP.md as it stood before.
+ROW_161_RETIRING_SHA: Final[str] = "8a4fe3ca0213dd77be57c50eb1b5cc1ec31547b9"
+
+
+def _git(*args: str) -> str:
+    """Run a read-only git query from the repo root and FAIL, never skip, when it
+    errors: a shallow clone missing the pinned commit must not pass vacuously."""
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    assert proc.returncode == 0, (
+        f"`git {' '.join(args)}` exited {proc.returncode} (needs commit "
+        f"{ROW_161_RETIRING_SHA} in history): {proc.stderr.strip()}"
+    )
+    return proc.stdout
+
+
+def _int_constant_sites(value: int) -> list[str]:
+    """Every ``path:line`` in a tracked tests/*.py module whose AST holds the int
+    ``value``. Comments and strings are not int constants, so history prose may
+    still quote the number; only a live comparison operand is caught."""
+    sites = []
+    for relative in _git("ls-files", "tests/*.py").split():
+        tree = ast.parse((REPO_ROOT / relative).read_text(encoding="utf-8"))
+        sites += [
+            f"{relative}:{node.lineno}"
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant)
+            and type(node.value) is int
+            and node.value == value
+        ]
+    return sites
+
+
 def test_b09c_retiring_the_row_bought_headroom_rather_than_spending_it() -> None:
     """The PM's stated reason for choosing this candidate over scout A's: the
-    825-char row leaves and a <=120-char ledger line arrives, so the file must
-    now sit further under the ceiling than the 35,428 chars it stood at."""
-    chars = len(_read("ROADMAP.md"))
-    assert chars < 35_428, (
-        f"ROADMAP.md is {chars} chars; retiring row #161 must leave it smaller "
-        "than the 35,428 chars measured before this change"
+    825-char row leaves and a <=120-char ledger line arrives, so the file had to
+    end up smaller than it stood. That is a HISTORICAL question, so iter 615
+    answers it from the two git blobs of the retiring commit instead of the live
+    file: measured live, it had become a permanent ceiling below the real 40,000 /
+    4,000 budget and was copied into five more modules. The census arm keeps any
+    copy of that stale number from returning as a live int constant."""
+    before = _git("show", f"{ROW_161_RETIRING_SHA}^:ROADMAP.md")
+    after = _git("show", f"{ROW_161_RETIRING_SHA}:ROADMAP.md")
+    assert len(after) < len(before), (
+        f"retiring row #161 in {ROW_161_RETIRING_SHA} left ROADMAP.md at "
+        f"{len(after)} chars, not below the {len(before)} it stood at before"
+    )
+    sites = _int_constant_sites(len(before))
+    assert not sites, (
+        f"the retired {len(before)}-char ROADMAP ratchet is live again as an int "
+        f"constant at {sites}; the binding budget is 40,000 / 4,000 headroom"
     )

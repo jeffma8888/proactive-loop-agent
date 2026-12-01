@@ -62,10 +62,10 @@ first draft of this module did restate them and reded eight shipped censuses in 
   this document makes the module a size-bounding module, and
   ``tests/test_iter172_behavior.py`` brakes that twice over: the VALUE census sanctions
   only the two numbers parsed out of ``tests/test_roadmap_size_budget.py`` (40000 and
-  10000), so the binding ``35_428`` ratchet is by construction unsanctionable, and the
-  MEMBERSHIP census freezes the set of bounding modules to a one-entry allowlist. The
-  ratchet's owner is ``tests/test_iter241_behavior.py`` and the floor's owner is
-  ``tests/test_roadmap_size_budget.py``; both already run against the live tree.
+  10000), so the ``35_428`` ratchet (retired in iter 615) was by construction
+  unsanctionable, and the MEMBERSHIP census freezes the set of bounding modules to a
+  one-entry allowlist. The floor's owner is ``tests/test_roadmap_size_budget.py``, which
+  already runs against the live tree.
 * Behavior 9 (the published ``N,N00+`` floor token does not move). Spelling that token in
   a tracked file makes the file a floor CARRIER, and six shipped censuses -- in
   ``test_iter238``, ``test_iter245``, ``test_iter250``, ``test_iter256``, ``test_iter257``
@@ -179,7 +179,7 @@ MIN_INDEX_ROWS = 19
 #: pyc skip, bound two-sided to `_pyc_says_ok`), again with no index retirement, so 91 -> 92
 #: and the bullets hold.
 EXPECTED_ARCHIVE_BULLETS = 88
-EXPECTED_LEDGER_ROWS = 188  # +1 for row #399 (foundry iter 614)
+EXPECTED_LEDGER_ROWS = 189  # +1 for row #400 (foundry iter 615)
 LEDGER_NUMBER = "285"
 SHIP_TAG = "foundry iter 304"
 MAX_LEDGER_ROW_CHARS = 120
