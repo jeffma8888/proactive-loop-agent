@@ -1,8 +1,8 @@
 # Enhancement Roadmap
 
 A maturity/enhancement backlog layered on the shipped **v0.1.1**, grounded in
-[`SPEC.md`](SPEC.md). Everything here is a small, self-contained increment
-that raises the bar of an existing layer — L2 scout perception, L1 loop
+[`SPEC.md`](SPEC.md). Everything here is a small increment
+that improves an existing layer — L2 scout perception, L1 loop
 execution, L0 resilience/observability, or CLI/DX — without breaking public
 contracts. Each iteration selects exactly one row.
 
@@ -13,7 +13,7 @@ repo) outranks a net-new capability. Per-row reasoning lives in that
 iteration's `pm.md`; the full verbatim history is in
 [`ROADMAP_ARCHIVE.md`](ROADMAP_ARCHIVE.md).
 
-> **This file is an INDEX, deliberately kept small.** It grew to 200KB of settled history, which pushed the PM stage past the agent CLI's hard 600-second timeout and stalled the loop entirely (iteration 90 lost all four attempts).
+> **This file is an INDEX, kept small.** It grew to 200KB of settled history, which pushed the PM stage past the agent CLI's hard 600-second timeout and stalled the loop (iteration 90 lost all four attempts).
 >
 > Read [`ROADMAP_ARCHIVE.md`](ROADMAP_ARCHIVE.md) ONLY when you need one specific row's detail; never read it wholesale.
 >
@@ -234,3 +234,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #396 --help names Ctrl-C 130 (foundry iter 327)
 - #397 resume: cwd-safe (foundry iter 327)
 - #398 hints keep --state-dir (foundry iter 327)
+- #399 FIFO memo: one helper (foundry iter 327)

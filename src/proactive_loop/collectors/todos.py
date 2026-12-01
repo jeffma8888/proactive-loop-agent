@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from proactive_loop.collectors.base import BaseCollector
+from proactive_loop.collectors.base import BaseCollector, _remember_fifo
 # Only the FILE-level rule is imported. The DIRECTORY prune this module used to
 # restate is now inherited: ``dir_source`` applies it during the one shared
 # traversal, so a converted collector stops needing the rule at all. That is
@@ -253,25 +253,16 @@ def todo_memo_stats() -> dict[str, int]:
 def _remember_items(digest: bytes, items: tuple[_TodoItem, ...]) -> None:
     """Retain one item list under both caps, evicting the OLDEST entries first.
 
-    FIFO (``dict`` preserves insertion order) rather than LRU: eviction order is
-    then a pure function of the insertion sequence, so two identical scans evict
-    identically -- deterministic, which access-ordered eviction is not without
-    extra bookkeeping this cannot justify. An entry cap of ``<= 0`` disables
-    retention entirely (nothing is stored, so nothing can hit), which keeps the
-    "entries never exceeds the cap" invariant true for every cap value.
+    FIFO eviction, and a cap of ``<= 0`` disabling retention, are
+    :func:`~proactive_loop.collectors.base._remember_fifo`'s.
     """
-    cap = TODO_MEMO_MAX_ENTRIES
-    if cap <= 0:
-        return
     if len(items) > TODO_MEMO_MAX_ITEMS_PER_FILE:
         # Over-large value: skipped so aggregate memory is bounded by
         # entries x items x line length -- each item keeps a stripped line plus
         # a summary derived from it, so roughly 2x the matched lines' own text
         # per entry -- instead of by one file's size alone.
         return
-    while len(_TODO_MEMO) >= cap:
-        del _TODO_MEMO[next(iter(_TODO_MEMO))]
-    _TODO_MEMO[digest] = items
+    _remember_fifo(_TODO_MEMO, digest, items, TODO_MEMO_MAX_ENTRIES)
 
 
 def _todo_items(text: str) -> tuple[_TodoItem, ...]:

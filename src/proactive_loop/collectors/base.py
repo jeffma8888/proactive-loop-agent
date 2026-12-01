@@ -114,6 +114,30 @@ def _depth_scope(scope: dict[str, int], drop: Callable[[], None]) -> Iterator[No
         drop()
 
 
+def _remember_fifo[K, V](memo: dict[K, V], key: K, value: V, cap: int) -> None:
+    """Retain *key* -> *value* in *memo* under *cap*, evicting the OLDEST entries first.
+
+    The single eviction body behind every collector's content-digest memo (``todos``,
+    ``merge_conflict``, ``syntax_error`` x2 and ``broken_link``), which were five
+    hand-copied loops before this helper. FIFO (``dict`` preserves insertion order)
+    rather than LRU: eviction order is then a pure function of the insertion
+    sequence, so two identical scans evict identically -- deterministic, which
+    access-ordered eviction is not without extra bookkeeping this cannot justify. A
+    cap of ``<= 0`` disables retention entirely (nothing is stored, so nothing can
+    hit), which keeps the "entries never exceeds the cap" invariant true for every
+    cap value.
+
+    *cap* is an ARGUMENT, never a default bound at import: each caller reads its own
+    module-level ``*_MEMO_MAX_ENTRIES`` at call time, so a monkeypatched cap takes
+    effect. Only the control flow is shared -- each module still owns its memo.
+    """
+    if cap <= 0:
+        return
+    while len(memo) >= cap:
+        del memo[next(iter(memo))]
+    memo[key] = value
+
+
 @runtime_checkable
 class Collector(Protocol):
     """Protocol that every context collector must implement.

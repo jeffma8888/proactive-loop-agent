@@ -64,7 +64,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from proactive_loop.collectors.base import BaseCollector
+from proactive_loop.collectors.base import BaseCollector, _remember_fifo
 # Only the hidden-FILE test is still needed here. dir_source owns the package
 # dir-prune policy (noise dirs + hidden DIRS) and applies it during the shared
 # traversal, but it prunes DIRECTORIES and sorts filenames only -- it never
@@ -316,23 +316,14 @@ def broken_link_memo_stats() -> dict[str, int]:
 def _remember_refs(digest: bytes, refs: tuple[_LinkRef, ...]) -> None:
     """Retain one candidate list under both caps, evicting the OLDEST entries first.
 
-    FIFO (``dict`` preserves insertion order) rather than LRU: eviction order is
-    then a pure function of the insertion sequence, so two identical scans evict
-    identically -- deterministic, which access-ordered eviction is not without
-    extra bookkeeping this cannot justify. An entry cap of ``<= 0`` disables
-    retention entirely (nothing is stored, so nothing can hit), which keeps the
-    "entries never exceeds the cap" invariant true for every cap value.
+    FIFO eviction, and a cap of ``<= 0`` disabling retention, are
+    :func:`~proactive_loop.collectors.base._remember_fifo`'s.
     """
-    cap = BROKEN_LINK_MEMO_MAX_ENTRIES
-    if cap <= 0:
-        return
     if len(refs) > BROKEN_LINK_MEMO_MAX_LINKS_PER_FILE:
         # Over-large value: skipped so aggregate memory is bounded by
         # entries x candidates x line length instead of by one document's size.
         return
-    while len(_BROKEN_LINK_MEMO) >= cap:
-        del _BROKEN_LINK_MEMO[next(iter(_BROKEN_LINK_MEMO))]
-    _BROKEN_LINK_MEMO[digest] = refs
+    _remember_fifo(_BROKEN_LINK_MEMO, digest, refs, BROKEN_LINK_MEMO_MAX_ENTRIES)
 
 
 def _link_refs(text: str) -> tuple[_LinkRef, ...]:

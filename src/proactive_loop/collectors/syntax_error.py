@@ -107,7 +107,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from proactive_loop.collectors.base import BaseCollector
+from proactive_loop.collectors.base import BaseCollector, _remember_fifo
 # Only the FILE-level rule is imported now. The DIRECTORY prune moved to
 # dir_source, which applies it during the one shared traversal, so a broken file
 # buried in node_modules/.venv/a hidden dir is still invisible here without this
@@ -264,16 +264,10 @@ def pyc_vouch_memo_stats() -> dict[str, int]:
 def _remember_vouch(key: _VouchKey) -> None:
     """Retain one pyc vouch under the cap, evicting the OLDEST entries first.
 
-    FIFO for the same determinism reason as ``_remember_verdict``; a cap of
-    ``<= 0`` disables retention so "entries never exceeds the cap" holds for
-    every cap value.
+    FIFO eviction, and a cap of ``<= 0`` disabling retention, are
+    :func:`~proactive_loop.collectors.base._remember_fifo`'s.
     """
-    cap = PYC_VOUCH_MEMO_MAX_ENTRIES
-    if cap <= 0:
-        return
-    while len(_PYC_VOUCH_MEMO) >= cap:
-        del _PYC_VOUCH_MEMO[next(iter(_PYC_VOUCH_MEMO))]
-    _PYC_VOUCH_MEMO[key] = None
+    _remember_fifo(_PYC_VOUCH_MEMO, key, None, PYC_VOUCH_MEMO_MAX_ENTRIES)
 
 
 def _pyc_says_ok(full: Path, source_mtime: float, source_size: int) -> bool:
@@ -375,19 +369,10 @@ def _pyc_header_matches(
 def _remember_verdict(digest: bytes, verdict: _Verdict) -> None:
     """Retain one verdict under the cap, evicting the OLDEST entries first.
 
-    FIFO (``dict`` preserves insertion order) rather than LRU: eviction order is
-    then a pure function of the insertion sequence, so two identical scans evict
-    identically -- deterministic, which access-ordered eviction is not without
-    extra bookkeeping this cannot justify. A cap of ``<= 0`` disables retention
-    entirely (nothing is stored, so nothing can hit), which keeps the "entries
-    never exceeds the cap" invariant true for every cap value.
+    FIFO eviction, and a cap of ``<= 0`` disabling retention, are
+    :func:`~proactive_loop.collectors.base._remember_fifo`'s.
     """
-    cap = PARSE_MEMO_MAX_ENTRIES
-    if cap <= 0:
-        return
-    while len(_PARSE_MEMO) >= cap:
-        del _PARSE_MEMO[next(iter(_PARSE_MEMO))]
-    _PARSE_MEMO[digest] = verdict
+    _remember_fifo(_PARSE_MEMO, digest, verdict, PARSE_MEMO_MAX_ENTRIES)
 
 
 def _parse_verdict(text: str, filename: str) -> _Verdict:

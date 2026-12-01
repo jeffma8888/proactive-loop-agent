@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-614
+    lenses: integration-and-adoption, simplification-and-deletion
+    - Candidate A1 -- a `run` / `dispatch` that ends `budget_exhausted` prints one paste-ready `hint: pla resume --run-dir <abs>` line on stderr
+    - Candidate A2 -- `dispatch` / `explain` / `verify --slate DIR` accept a `watch --out-dir` stream dir and resolve its newest `slate-<NNN>.json`
+    - Candidate A3 -- `scan` / `run` / `signals` / `watch` fall back to `PLA_WORKSPACE_ROOT` when `--workspace` is omitted
+    - Candidate B1 -- one FIFO `remember_fifo(memo, key, value, cap)` in `collectors/text_source.py` replaces the 5 hand-copied memo-eviction bodies and 4 copies of the FIFO-rationale docstring
+    - Candidate B2 -- `scan` and `run` share one `--snapshot` output pre-check instead of two copy-pasted guard blocks and two copies of its rationale comment
+    - Candidate B3 -- `explain --goal-id` and `policy --check-goal` render through one `_emit_gate_explanation(goal, settings, as_json)` instead of two verbatim `gate()` + `_emit(...)` triplets
+    winner: B1
+    ship: pending (not yet decided)
   iter-613
     lenses: hardening/DX, integration-and-adoption
     - Candidate A1 -- `resume` from another cwd sandboxes ACT to the WRONG workspace: meta.json records `workspace_root` exactly as typed (relative)
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `PLA_WORKSPACE_ROOT` is documented as `--workspace`'s env equivalent with default `.`, but no verb ever consults it
     - Candidate B3 -- a `dispatch` that dies on a provider-config fault (exit 1) leaves a permanent `running` phantom run, which `runs`, `runs --json` and `trace` then report as the user's newest run
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 483f365
   iter-612
     lenses: new-capability, hardening/DX
     - Candidate A1 -- `pla resume --max-iterations N / --max-llm-calls N / --max-seconds N`: raise an exhausted run's L1 budget on the command line and RECORD it
@@ -3249,4 +3259,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-322 scouted iterations
+323 scouted iterations

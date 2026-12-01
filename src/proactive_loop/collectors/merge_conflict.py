@@ -53,7 +53,7 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
-from proactive_loop.collectors.base import BaseCollector
+from proactive_loop.collectors.base import BaseCollector, _remember_fifo
 # Only the hidden-FILE test is still needed here. dir_source owns the package
 # dir-prune policy (noise dirs + hidden DIRS) and applies it during the shared
 # traversal, but it prunes DIRECTORIES and sorts filenames only -- it never
@@ -188,19 +188,10 @@ def merge_conflict_memo_stats() -> dict[str, int]:
 def _remember_count(digest: bytes, count: int) -> None:
     """Retain one marker count under the cap, evicting the OLDEST entries first.
 
-    FIFO (``dict`` preserves insertion order) rather than LRU: eviction order is
-    then a pure function of the insertion sequence, so two identical scans evict
-    identically -- deterministic, which access-ordered eviction is not without
-    extra bookkeeping this cannot justify. A cap of ``<= 0`` disables retention
-    entirely (nothing is stored, so nothing can hit), which keeps the "entries
-    never exceeds the cap" invariant true for every cap value.
+    FIFO eviction, and a cap of ``<= 0`` disabling retention, are
+    :func:`~proactive_loop.collectors.base._remember_fifo`'s.
     """
-    cap = MERGE_CONFLICT_MEMO_MAX_ENTRIES
-    if cap <= 0:
-        return
-    while len(_MARKER_MEMO) >= cap:
-        del _MARKER_MEMO[next(iter(_MARKER_MEMO))]
-    _MARKER_MEMO[digest] = count
+    _remember_fifo(_MARKER_MEMO, digest, count, MERGE_CONFLICT_MEMO_MAX_ENTRIES)
 
 
 def _memoized_count_markers(text: str) -> int:
