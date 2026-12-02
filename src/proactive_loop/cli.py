@@ -651,8 +651,8 @@ _EXIT_CODES: tuple[tuple[int, str], ...] = (
         "--decline file that cannot be read), a malformed --baseline or "
         "--snapshot document (not valid JSON or not one JSON object), a "
         "--run-dir holds no checkpoint.json, a --goal-id or --title matches no "
-        "goal in the slate, or argparse rejected an unknown flag or an invalid "
-        "value.",
+        "goal in the slate, a resume whose recorded workspace is no longer a "
+        "directory, or argparse rejected an unknown flag or an invalid value.",
     ),
     (
         3,
@@ -2269,7 +2269,8 @@ def main(argv: list[str] | None = None) -> int:
       or is the wrong kind (``--slate``, ``--baseline``), a malformed
       ``--baseline``/``--snapshot`` document, a ``--run-dir`` with no
       ``checkpoint.json``, a ``--goal-id``/``--title`` that matches no goal,
-      an unreadable ``run --decline`` file, or an argparse usage error.
+      an unreadable ``run --decline`` file, a ``resume`` whose recorded
+      workspace is no longer a directory, or an argparse usage error.
     * ``3`` -- BLOCKED by the autonomy contract.
     * ``4`` -- needs-approval (re-run with ``--yes``).
     * ``5`` -- a requested gate tripped on a finding: the command ran fine and
@@ -3438,9 +3439,15 @@ def _write_meta(
     caller mid-execution has: the sole production call site (:func:`_execute_goal`)
     always passes it, while a caller that only wants the roots persisted stays a
     three-argument call and writes the two-key file it wrote before.
+
+    ``workspace_root`` is recorded ABSOLUTE because ``resume`` is re-invoked by a
+    supervising script, often from another cwd, where a relative ``ws`` names
+    nothing and the tools would quietly fall back to the artifacts dir. It uses
+    ``Path.absolute()``, never ``resolve()``: symlinks stay unfollowed, so an
+    input that is already absolute is recorded byte-identically.
     """
     payload: dict[str, object] = {
-        "workspace_root": str(workspace_root),
+        "workspace_root": str(workspace_root.absolute()),
         "artifacts_dir": str(artifacts_dir),
     }
     if settings is not None:
@@ -6606,6 +6613,21 @@ def _cmd_resume(args: argparse.Namespace) -> int:
     # `artifacts_dir`: that string is stored as typed (`st/run-<id>/artifacts` for a
     # relative --state-dir), so a resume from another cwd wrote a stray tree there.
     artifacts_dir = run_dir / _ARTIFACTS_NAME
+    # A recorded workspace that is no longer a directory (a legacy relative path
+    # resumed from another cwd, a moved or deleted tree) is refused on the
+    # CONTINUING path only, and before `create_client`, so no provider config is
+    # needed to learn it: ToolRegistry would otherwise fall back to the artifacts
+    # dir and report a green run over the wrong tree. A `done` run needs no
+    # workspace, and an absent key keeps today's "." default.
+    if (
+        state.status is not RunStatus.DONE
+        and "workspace_root" in meta
+        and not workspace_root.is_dir()
+    ):
+        # The value VERBATIM, not `str(Path(...))`, which would normalise it.
+        recorded = meta["workspace_root"]
+        print(f"error: recorded workspace not found: {recorded}", file=sys.stderr)
+        return 2
 
     tools = ToolRegistry(workspace_root=workspace_root, artifacts_dir=artifacts_dir)
     # Report what the run HOLDS, not just what this process writes: `runs` counts
@@ -6634,10 +6656,10 @@ def _cmd_resume(args: argparse.Namespace) -> int:
     # The SAME ending `dispatch` uses, so the recovery verb cannot grow a second
     # dialect of the dispatched report: with or without `--json` its stdout/stderr
     # split equals `dispatch`'s by construction, not by two copies kept in step.
-    # This handler's ONLY early return (the missing checkpoint above) writes to
-    # stderr, which keeps stdout EMPTY on exit 2. The already-`done` no-op is NOT a
-    # return: it falls through to here so its report comes from the same ending as
-    # a resumed run's.
+    # This handler's early returns (the missing checkpoint and the missing
+    # recorded workspace above) write to stderr, which keeps stdout EMPTY on exit 2.
+    # The already-`done` no-op is NOT a return: it falls through to here so its
+    # report comes from the same ending as a resumed run's.
     return _report_dispatched(state.goal, (final, run_dir, tools), as_json=args.json)
 
 

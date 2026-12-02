@@ -138,6 +138,10 @@ def test_b2_resume_bare_id_reports_state_dir_run_dir(env, capsys, tmp_path, monk
     from tests.test_iter347_behavior import iter612_resume_artifacts_stay_in_run_dir
 
     iter612_resume_artifacts_stay_in_run_dir(tmp_path / "iter612", monkeypatch, capsys)
+    # Hosts foundry iter 618's absolute-workspace / refuse-missing-workspace oracle.
+    from tests.test_iter352_behavior import iter618_resume_absolute_workspace
+
+    iter618_resume_absolute_workspace(tmp_path / "iter618", monkeypatch, capsys)
 
 
 # --- B3 ----------------------------------------------------------------------------------

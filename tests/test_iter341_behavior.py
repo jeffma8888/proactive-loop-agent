@@ -35,7 +35,9 @@ ARCHIVE = REPO / "ROADMAP_ARCHIVE.md"
 
 # sha256 of the `pla --help` "exit codes:" block (header through EOF), measured on the
 # pre-change tree and on the changed tree alike: the published 0..5 block must not move.
-EXIT_BLOCK_SHA256 = "24c87f7a830d9d0e456a9d6eb77d65eb4e685783ed5031ec5d3677fdad33656b"
+# Re-keyed in foundry iter 618, whose code-2 meaning gained the `resume` clause for a
+# recorded workspace that is no longer a directory (the code SET is unchanged).
+EXIT_BLOCK_SHA256 = "8d2ad3d6cf1e2bd3948137afac4891b44caf00d92904590cd72fc5c06c366c04"
 ROW_PREFIX = "- #391 "
 
 

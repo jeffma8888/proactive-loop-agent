@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-618
+    lenses: new-capability, hardening/DX
+    - Candidate A1 -- `pla watch --baseline FILE`: every tick hides the signals already recorded in a saved snapshot, so the long-lived monitor reports only what is NEW
+    - Candidate A2 -- `pla watch --exit-on-new`: the watcher exits 5 on the first tick that surfaces a goal title the previous tick did not have
+    - Candidate A3 -- `pla dispatch --skip-done`: the approval verb refuses to re-run a goal whose normalized title already has a `done` run, as `run --skip-done` already does
+    - Candidate B1 -- `resume` from another cwd silently runs ACT against the WRONG workspace, because meta.json records `workspace_root` as typed (relative)
+    - Candidate B2 -- a `dispatch` that dies on a provider-config fault (exit 1) leaves a `running` run with 0 iterations that `runs` and `trace` report as the newest run
+    - Candidate B3 -- a bounded `watch --max-scans N` whose EVERY tick failed still exits 0
+    winner: B1
+    ship: pending (not yet decided)
   iter-617
     lenses: narrative-and-docs, new-capability
     - Candidate A1 -- `PLA_MAX_LLM_CALLS` "Total LLM calls" and the `llm calls:` counter leave out L0 retry attempts, so the provider can receive up to `max_attempts` times the budget
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `pla resume --max-iterations N / --max-llm-calls N / --max-seconds N`: raise an exhausted run's budget on the command line
     - Candidate B3 -- `pla watch --top N`: each tick prints only the top-N ranked goals; the `--out-dir` slate stays complete
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 0525463
   iter-616
     lenses: performance-and-throughput, narrative-and-docs
     - Candidate A1 -- a scan with no runnable provider refuses BEFORE `_collect`, not after it
@@ -3289,4 +3299,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-326 scouted iterations
+327 scouted iterations
