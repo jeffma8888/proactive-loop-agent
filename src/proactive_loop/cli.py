@@ -1100,11 +1100,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=_positive_int,
         metavar="N",
         help=(
-            "Bound this run's dispatched loop to at most N LLM calls across its "
-            "PLAN/CHECK steps, overriding PLA_MAX_LLM_CALLS (default 24). This is "
-            "the L1 backstop; the scan's own synthesize call is not counted against "
-            "it. Absent leaves the environment or built-in default in force. Must "
-            "be >= 1; anything else is a usage error (exit 2) at parse time."
+            "Bound this run's dispatched loop to N LLM calls across its PLAN/CHECK "
+            "steps, overriding PLA_MAX_LLM_CALLS (default 24). This is the L1 "
+            "backstop, checked before each PLAN: an iteration that starts below N "
+            "still makes its CHECK call, so a run can end one iteration's calls "
+            "(PLAN+CHECK) past N. The scan's own synthesize call is not counted "
+            "against it. Absent leaves the environment or built-in default in "
+            "force. Must be >= 1; anything else is a usage error (exit 2) at parse "
+            "time."
         ),
     )
     p_run.add_argument(

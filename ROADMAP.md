@@ -236,3 +236,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #398 hints keep --state-dir (foundry iter 327)
 - #399 FIFO memo: one helper (foundry iter 327)
 - #400 retire 35,428 ratchet (foundry iter 327)
+- #401 LLM-call cap: soft by one (foundry iter 327)

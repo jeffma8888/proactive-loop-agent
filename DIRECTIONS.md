@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-616
+    lenses: performance-and-throughput, narrative-and-docs
+    - Candidate A1 -- a scan with no runnable provider refuses BEFORE `_collect`, not after it
+    - Candidate A2 -- `recent_files`' recency walk and `notes`' notes-dir search are served by the one `dir_source` walk (WALK_BUDGET 5 -> 3)
+    - Candidate A3 -- overlap the 2 git children (`git log -n15`, `git status --porcelain --branch`) across the in-process collectors
+    - Candidate B1 -- the `PLA_MAX_LLM_CALLS` row (README:828) and `run --max-llm-calls --help` (cli.py:1103) promise a "Hard cap" / "at most N", but the bound is soft by one iteration: `--max-llm-calls 1` ends with `llm calls: 2`
+    - Candidate B2 -- README:818 documents `PLA_WORKSPACE_ROOT` as `--workspace`'s env equivalent with default `.`, but `--workspace` is `required=True` on all 4 perceiving verbs, so no verb ever consults the variable
+    - Candidate B3 -- the key `run_id` means two different values across the published JSON documents, and the README never says so: `runs --json` publishes the run DIR name, while `run`/`dispatch`/`resume --json` and checkpoint.json publish the fresh loop id
+    winner: B1
+    ship: pending (not yet decided)
   iter-615
     lenses: simplification-and-deletion, performance-and-throughput
     - Candidate A1 -- OPERATOR PIN 11-30: re-anchor test_iter241::test_b09c to the #161-retiring commit's ROADMAP blob, drop the live 35,428 copies, restore "self-contained"
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B1 -- a scan with no runnable provider refuses BEFORE the collect, not after it
     - Candidate B2 -- start the two git children when the scan begins, so they overlap the in-process collectors
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 286e47c
   iter-614
     lenses: integration-and-adoption, simplification-and-deletion
     - Candidate A1 -- a `run` / `dispatch` that ends `budget_exhausted` prints one paste-ready `hint: pla resume --run-dir <abs>` line on stderr
@@ -3269,4 +3279,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-324 scouted iterations
+325 scouted iterations
