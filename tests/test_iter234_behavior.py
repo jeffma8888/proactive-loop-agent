@@ -87,7 +87,7 @@ NEWLY_DOCUMENTED: tuple[str, ...] = (
 #: asserts the two agree, so a drift in either direction reds.
 EXPECTED_OWNERS: dict[str, frozenset[str]] = {
     "--baseline": frozenset({"run", "signals"}),
-    "--exclude-path": frozenset({"scan", "run", "signals"}),
+    "--exclude-path": frozenset({"scan", "run", "signals", "watch"}),
     "--fail-on-kind": frozenset({"signals"}),
     "--fail-over": frozenset({"signals"}),
     "--summary": frozenset({"runs", "signals"}),
@@ -96,8 +96,18 @@ EXPECTED_OWNERS: dict[str, frozenset[str]] = {
     "--status": frozenset({"runs"}),
 }
 
+#: Owners that joined after the parametrized mutation family below was sized. Their
+#: pairs are mutated in the body of the shipped-tree placement test instead of as
+#: new parametrized items, because the suite's collected-item wall
+#: (``tests/test_iter263_behavior.py::MIN_BINDING_HEADROOM``) leaves no room for one.
+#: Row #402 (foundry iter 617) gave ``watch`` the ``--exclude-path`` flag.
+LATE_OWNED_PAIRS: tuple[tuple[str, str], ...] = (("--exclude-path", "watch"),)
+
 OWNED_PAIRS: tuple[tuple[str, str], ...] = tuple(
-    (flag, verb) for flag, verbs in sorted(EXPECTED_OWNERS.items()) for verb in sorted(verbs)
+    (flag, verb)
+    for flag, verbs in sorted(EXPECTED_OWNERS.items())
+    for verb in sorted(verbs)
+    if (flag, verb) not in LATE_OWNED_PAIRS
 )
 
 #: 36 at iteration 256; 38 since foundry iter 282 gave `run` the two L1 budget
@@ -310,6 +320,9 @@ def test_b5_expected_owner_map_matches_the_live_parser(
 def test_b5_no_placement_violations_on_the_shipped_tree(spec_text: str) -> None:
     violations = placement_violations(spec_text, EXPECTED_OWNERS)
     assert violations == [], "flags missing from an owning verb's bullet block:\n" + "\n".join(violations)
+    for flag, verb in LATE_OWNED_PAIRS:
+        assert verb in EXPECTED_OWNERS[flag], f"late pair ({flag}, {verb}) is not an expected owner"
+        _assert_stubbing_the_block_reports(spec_text, flag, verb)
 
 
 def test_b5_version_is_placement_exempt_and_named_outside_every_bullet_block(spec_text: str) -> None:
@@ -358,6 +371,15 @@ def test_b6_census_fails_when_one_flag_is_deleted_from_the_contract(
 def test_b6_placement_fails_when_an_owning_verbs_block_loses_its_flags(
     spec_text: str, flag: str, verb: str
 ) -> None:
+    _assert_stubbing_the_block_reports(spec_text, flag, verb)
+
+
+def _assert_stubbing_the_block_reports(spec_text: str, flag: str, verb: str) -> None:
+    """Stub ``verb``'s 4.5 bullet block and require the placement check to name the pair.
+
+    Shared by the parametrized family and the in-body check for ``LATE_OWNED_PAIRS``,
+    so both prove the same two-sidedness with one mutation recipe.
+    """
     blocks = verb_bullet_blocks(spec_text)
     stub = f"  - `pla {verb}` --- stub bullet naming no flags."
     mutated = spec_text.replace(blocks[verb], stub)

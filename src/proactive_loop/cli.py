@@ -1905,6 +1905,33 @@ def build_parser() -> argparse.ArgumentParser:
             "An existing stream in DIR is continued after its highest index."
         ),
     )
+    # scan's LOCATION filter, carried onto the verb meant to run unattended. Without
+    # it every tick of a long-lived watch spends the bounded synthesis prompt on
+    # vendored/generated/fixture trees the user already keeps out of `scan`, and
+    # proposes goals for them. Same validator (_nonempty_glob, exit 2 before any
+    # scan) and same predicate (_path_excluded, applied in scan_once), so a watch
+    # tick and `scan --exclude-path` select the identical set by construction.
+    # Absent (default None) keeps every tick byte-identical to before.
+    p_watch.add_argument(
+        "--exclude-path",
+        action="append",
+        default=None,
+        type=_nonempty_glob,
+        metavar="GLOB",
+        dest="exclude_path",
+        help=(
+            "Keep signals whose path matches this glob OUT OF SYNTHESIS on every "
+            "tick: each tick's collected signals are filtered before synthesis, so "
+            "the printed slate and any --out-dir slate file come only from the "
+            "surviving signals. Repeatable with OR semantics (--exclude-path "
+            "'vendor/*' --exclude-path '*.min.js'). Matching is identical to "
+            "`scan --exclude-path`: CASE-INSENSITIVE, anchored at the START of the "
+            "path, tried against the whole path AND every ANCESTOR DIRECTORY of it, "
+            "and a trailing ':LINE' suffix does not defeat it. A signal with NO path "
+            "(repo-level perception) is NEVER excluded, not even by '*'. An empty "
+            "pattern is a usage error (exit 2)."
+        ),
+    )
     p_watch.add_argument(
         "--json",
         action="store_true",
@@ -7538,6 +7565,13 @@ def _cmd_watch(args: argparse.Namespace) -> int:
         count += 1
         print(f"=== scan {count} ===", file=sys.stderr if use_json else sys.stdout)
         snapshot = _collect(workspace)
+        # The same filter shape as _cmd_scan: truthiness skips the rebuild on a
+        # no-flag tick, and model_copy keeps `root`/`collected_at` verbatim.
+        if args.exclude_path:
+            kept = [
+                s for s in snapshot.signals if not _path_excluded(s.path, args.exclude_path)
+            ]
+            snapshot = snapshot.model_copy(update={"signals": kept})
         slate = GoalSynthesizer(client, settings).synthesize(snapshot)
         decisions = gate_slate(slate, settings)
         if use_json:

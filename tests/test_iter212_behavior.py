@@ -319,25 +319,30 @@ def test_b01_help_advertises_the_glob_metavar(capsys: pytest.CaptureFixture[str]
     )
 
 
-def test_b01_sibling_verbs_are_untouched() -> None:
-    """Scope fence, NARROWED in iter 249 -- point-in-time, not a product invariant.
+def test_b01_sibling_verbs_are_untouched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Scope fence, NARROWED in iters 249 and 617 -- point-in-time, not an invariant.
 
     Iteration 212's criterion was "only `scan` changes; `run` and `watch` gain
     nothing", scoped by its own words "in this iteration". Row #249 removed `run`
     from the fence on PM authority: it shipped `run --exclude-path`, the LOCATION
-    half of the pair whose `--collector` half shipped as row #248. `watch` stays
-    fenced because row #249's Out of Scope keeps it so -- "`--exclude-path` on
-    `watch` -- unchanged, exactly as iter-245 left `--collector` there". A later
-    iteration may narrow this further by PM decision; it may not widen it back
-    over `run`.
+    half of the pair whose `--collector` half shipped as row #248. Row #402
+    (iter 617) removed `watch`, on the same PM authority: it shipped
+    `watch --exclude-path`, scan's per-tick filter on the namesake loop. No verb
+    is fenced any more, so this now pins the narrowing itself: both siblings
+    ACCEPT the flag, and a later iteration may not widen the fence back.
     """
     parser = build_parser()
-    for verb in ("watch",):
-        with pytest.raises(SystemExit) as exit_info:
-            parser.parse_args([verb, "--workspace", "W", "--exclude-path", "x"])
-        assert exit_info.value.code == 2, (
-            f"`{verb}` must not gain --exclude-path: it is still fenced as of iter 249"
+    for verb in ("run", "watch"):
+        args = parser.parse_args([verb, "--workspace", "W", "--exclude-path", "x"])
+        assert args.exclude_path == ["x"], (
+            f"`{verb}` must accept --exclude-path: rows #249/#402 unfenced it"
         )
+    # iter 617 hosted oracle (zero new collected items; see its module docstring).
+    from tests.test_iter351_behavior import iter617_watch_exclude_path
+
+    iter617_watch_exclude_path(tmp_path, monkeypatch, capsys)
 
 
 # ===========================================================================

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-617
+    lenses: narrative-and-docs, new-capability
+    - Candidate A1 -- `PLA_MAX_LLM_CALLS` "Total LLM calls" and the `llm calls:` counter leave out L0 retry attempts, so the provider can receive up to `max_attempts` times the budget
+    - Candidate A2 -- the key `run_id` names two different values, and the one `run --json` publishes cannot be passed to `resume`/`trace --run-dir`
+    - Candidate A3 -- README:828 "can end one iteration's calls (PLAN+CHECK) past N" implies N+2, but the guard's tight bound is N+1; test_iter350 pins the loose band
+    - Candidate B1 -- `pla watch --exclude-path GLOB` (repeatable): the long-lived monitor can stop perceiving vendored or generated paths
+    - Candidate B2 -- `pla resume --max-iterations N / --max-llm-calls N / --max-seconds N`: raise an exhausted run's budget on the command line
+    - Candidate B3 -- `pla watch --top N`: each tick prints only the top-N ranked goals; the `--out-dir` slate stays complete
+    winner: B1
+    ship: pending (not yet decided)
   iter-616
     lenses: performance-and-throughput, narrative-and-docs
     - Candidate A1 -- a scan with no runnable provider refuses BEFORE `_collect`, not after it
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- README:818 documents `PLA_WORKSPACE_ROOT` as `--workspace`'s env equivalent with default `.`, but `--workspace` is `required=True` on all 4 perceiving verbs, so no verb ever consults the variable
     - Candidate B3 -- the key `run_id` means two different values across the published JSON documents, and the README never says so: `runs --json` publishes the run DIR name, while `run`/`dispatch`/`resume --json` and checkpoint.json publish the fresh loop id
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED f8790e8
   iter-615
     lenses: simplification-and-deletion, performance-and-throughput
     - Candidate A1 -- OPERATOR PIN 11-30: re-anchor test_iter241::test_b09c to the #161-retiring commit's ROADMAP blob, drop the live 35,428 copies, restore "self-contained"
@@ -3279,4 +3289,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-325 scouted iterations
+326 scouted iterations

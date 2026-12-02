@@ -866,7 +866,7 @@ GoalLoop.PLAN_TAG, GoalLoop.CHECK_TAG = "plan", "check"
     per-collector cost table on stderr; and two stdout-neutral CI gates exit 5 instead of
     0 -- `--fail-on-kind K` (repeatable) on a reported kind, `--fail-over N` once the
     reported count exceeds N strictly.
-  - `pla watch --workspace W [--interval S] [--max-scans N] [--json]` — the proactive
+  - `pla watch --workspace W [--interval S] [--max-scans N] [--exclude-path GLOB ...] [--json]` — the proactive
     watch loop: re-run the SAME `scan` pipeline (collect → synthesize → gate →
     render the ranked slate + gate decisions to stdout) every `--interval`
     seconds via `scheduler.run_periodic`, prefixing each tick with a
@@ -881,7 +881,7 @@ GoalLoop.PLAN_TAG, GoalLoop.CHECK_TAG = "plan", "check"
     namesake loop can neither half-run then leak `time.sleep`'s builtin errno
     string nor silently no-op with exit 0. Unlike `scan` it is
     a LIVE monitor: it writes NO slate file and prints no `slate written:` trailer
-    (a tick's output is ephemeral, not an artifact). The LLM client is built ONCE
+    by default. The LLM client is built ONCE
     before the loop and reused every tick. A missing/non-directory `--workspace`
     fails fast with `error: workspace not found: <path>` on stderr + exit 2 (the
     verbatim iter-10 guard, before any client/collect and before consuming a
