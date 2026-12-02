@@ -298,7 +298,10 @@ def test_b06_the_timings_block_is_unchanged_by_the_flag(ws: Path, tmp_path: Path
 # flag). The second file also pins the documented OUT-OF-SCOPE decision that
 # `workspace_root` is ignored: a foreign root still loads and still suppresses nothing.
 def test_b07_an_empty_baseline_is_valid_and_suppresses_nothing(
-    ws: Path, tmp_path: Path
+    ws: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     empty = _baseline(ws, tmp_path / "empty.json", [])
     foreign = _raw_baseline(
@@ -309,6 +312,10 @@ def test_b07_an_empty_baseline_is_valid_and_suppresses_nothing(
         bare = _stdout(ws, *surface)
         assert _stdout(ws, *surface, "--baseline", empty) == bare, surface
         assert _stdout(ws, *surface, "--baseline", foreign) == bare, surface
+    # Hosts foundry iter 619's `signals --from-snapshot` oracle (no new collected item).
+    from tests.test_iter353_behavior import iter619_signals_from_snapshot
+
+    iter619_signals_from_snapshot(tmp_path / "iter619", monkeypatch, capsys)
 
 
 # Behavior 8: every malformed baseline is a USAGE error. The last three cases are NOT in

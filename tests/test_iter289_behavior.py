@@ -225,7 +225,8 @@ def _b9_flag_is_scan_only_and_documented_honestly() -> None:
     parser = build_parser()
     sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
     owners = sorted(v for v, p in sub.choices.items() if any(FLAG in a.option_strings for a in p._actions))
-    assert owners == ["scan"], owners
+    # Row #404 (foundry iter 619) gave `signals` the same replay flag.
+    assert owners == ["scan", "signals"], owners
     help_text = sub.choices["scan"].format_help()
 
     spec = SPEC.read_text(encoding="utf-8").splitlines()

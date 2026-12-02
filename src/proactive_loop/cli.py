@@ -1771,6 +1771,34 @@ def build_parser() -> argparse.ArgumentParser:
             "(exit 2)."
         ),
     )
+    # The INPUT-replacing knob: the document `scan --snapshot` and `signals --json`
+    # write becomes this verb's perception instead of a live walk, so a CI job holding a
+    # recorded snapshot can gate on what was seen at time T without re-walking a tree
+    # whose mtimes (and therefore whose time-window collectors) have moved since. Read
+    # through the SAME `_load_replay_snapshot` ladder `scan --from-snapshot` uses, so the
+    # two verbs cannot disagree about what a valid document is. Declared BEFORE
+    # --baseline, not between it and --timings: the help-window reason --exclude-path
+    # names (see that comment) applies, and tests/test_iter138_behavior.py also pins
+    # the usage fragment `[--baseline FILE] [--timings]` as adjacent.
+    p_signals.add_argument(
+        "--from-snapshot",
+        default=None,
+        metavar="FILE",
+        dest="from_snapshot",
+        help=(
+            "Replay the signals recorded in FILE instead of running any collector: "
+            "FILE is a document `pla scan --snapshot FILE` or `pla signals --json` "
+            "wrote ({workspace_root, signals[]}), and the reported workspace_root is "
+            "the one it recorded. Every view filter (--kind, --min-weight, "
+            "--exclude-path, --baseline, --summary) and both gates (--fail-on-kind, "
+            "--fail-over) apply to the replayed signals unchanged; no collector runs, "
+            "so pairing it with --collector or --timings is a usage error (exit 2) "
+            "and the dead-detector exit 1 cannot fire. A missing or malformed "
+            "document is a usage error (exit 2) reported before anything is printed. "
+            "--workspace is still required and must exist. Default (absent) collects "
+            "from the workspace."
+        ),
+    )
     # The RATCHET knob, and the flag that makes --fail-on-kind usable on a repo that
     # already has findings. Every gated kind whose correct value is not zero
     # (todo, recent_file, git_commit, note, ...) is RED on its first invocation and
@@ -7294,9 +7322,37 @@ def _cmd_signals(args: argparse.Namespace) -> int:
     and the status is still 5. ``--kind K --fail-over N`` is deliberately NOT
     refused, unlike the kind pair above: an unreachable KIND gate is statically
     provable, an unreachable COUNT budget is not.
+
+    ``--from-snapshot FILE`` swaps the INPUT, not the view: the recorded document
+    replaces ``_collect`` at its single call site, so every renderer and both gates
+    above inherit the replay by construction, and a CI job can gate on perception
+    recorded at time T instead of a live, mtime-dependent re-walk.
     """
     if (workspace := _checked_workspace(args.workspace)) is None:  # shared front door
         return 2
+    from_snapshot = getattr(args, "from_snapshot", None)
+    # --from-snapshot REPLACES collection, so the two knobs that act on the collectors
+    # themselves would be SILENTLY INERT during a replay: an allowlist that narrows
+    # nothing, a cost table that measured nothing. Refused like `scan` refuses the
+    # first pair -- after the --workspace guard (whose message keeps precedence) and
+    # before anything is read or printed. One loop, one message shape, so the two
+    # refusals cannot drift apart; only the FIRST conflicting flag is reported. A
+    # flag -> (value, reason) mapping rather than tuples, because
+    # tests/test_iter314_behavior.py censuses the quoted flag-then-comma literal to
+    # prove --collector has exactly one registration site.
+    if from_snapshot is not None:
+        conflicts: dict[str, tuple[object, str]] = {
+            "--collector": (args.collector, "the allowlist would be silently inert"),
+            "--timings": (getattr(args, "timings", False), "there is nothing to time"),
+        }
+        for flag, (value, why) in conflicts.items():
+            if value:
+                print(
+                    f"error: --from-snapshot cannot be combined with {flag}: a replay "
+                    f"runs no collector, so {why}",
+                    file=sys.stderr,
+                )
+                return 2
     only = set(args.collector) if args.collector else None
     kind = getattr(args, "kind", None)
     # The gate vocabulary, de-duplicated and sorted so a repeated flag cannot change
@@ -7371,8 +7427,29 @@ def _cmd_signals(args: argparse.Namespace) -> int:
     # scope stops the recording but the list it yielded stays readable, so nothing needs
     # to happen inside the block except the scan itself. `scan`/`run`/`watch` do not arm
     # it, so their fail-open path is byte-identical.
+    # Loaded AFTER --baseline, the "input after input" order `scan` uses, and before
+    # anything is printed, so a malformed replay document is the same fail-closed usage
+    # error (one `error: ` line, exit 2, empty stdout) a malformed baseline is.
+    replayed: WorkspaceSnapshot | None = None
+    if from_snapshot is not None:
+        try:
+            # str(workspace), not the raw argument: the fallback must read exactly
+            # like the root a live `_collect` and `scan --from-snapshot` report.
+            replayed = _load_replay_snapshot(
+                Path(from_snapshot), fallback_root=str(workspace)
+            )
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
     with record_degradations() as degraded_classes:
-        snapshot = _collect(workspace, only=only, timings=timings)
+        # REPLACES the collect rather than merging with it (the `scan --from-snapshot`
+        # rule): every renderer and both gates consume `snapshot` below, so they all
+        # inherit the replay by construction. No collector runs inside the scope, so
+        # nothing degrades and the fail-closed exit 1 at the end stays silent.
+        if replayed is not None:
+            snapshot = replayed
+        else:
+            snapshot = _collect(workspace, only=only, timings=timings)
     min_weight = getattr(args, "min_weight", None)
     # Read ONCE here and threaded into every surface below (never re-derived), so the
     # four renderers and the gate cannot disagree about what was excluded. DOWNSTREAM

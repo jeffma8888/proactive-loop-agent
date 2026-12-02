@@ -239,3 +239,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #401 LLM-call cap: soft by one (foundry iter 327)
 - #402 watch --exclude-path (foundry iter 327)
 - #403 resume: absolute workspace (foundry iter 327)
+- #404 signals --from-snapshot (foundry iter 327)
