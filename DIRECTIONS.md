@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-624
+    lenses: new-capability, hardening/DX
+    - Candidate A1 -- `working_tree` perceives a branch that is BEHIND its upstream, or whose upstream is `[gone]`
+    - Candidate A2 -- a manifest that does not parse becomes a perceived `dependency` signal, not only a stderr line
+    - Candidate A3 -- `secret_file` tells a COMMITTED or unignored secret apart from one git already ignores
+    - Candidate B1 -- a named pipe (FIFO) in the workspace hangs every perceiving verb forever
+    - Candidate B2 -- perception reads through file symlinks that escape the workspace, so outside content becomes signals and goals
+    - Candidate B3 -- `--workspace .` renders nameless signals (`Commit in : first commit`, `Detached HEAD in `) because `Path(".").name == ""`
+    winner: B1
+    ship: pending (not yet decided)
   iter-623
     lenses: narrative-and-docs, new-capability
     - Candidate A1 -- OPERATOR PIN 2026-12-03: un-host the hosted oracles into their own collected items and bump both intro '6,100+' to '6,200+'
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `working_tree` perceives a branch that is BEHIND its upstream, or whose upstream is `[gone]`, from the status header it already reads
     - Candidate B3 -- a manifest that does not parse becomes a perceived signal, not a stderr diagnostic
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED cd6580c
   iter-622
     lenses: performance-and-throughput, narrative-and-docs
     - Candidate A1 -- the L0 retry backoff stops sleeping past the run's `--max-seconds` ceiling
@@ -3348,4 +3358,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-332 scouted iterations
+333 scouted iterations

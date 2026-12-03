@@ -28,6 +28,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from stat import S_ISREG
 from typing import Final
 
 from proactive_loop.collectors.base import BaseCollector, _remember_fifo
@@ -436,7 +437,10 @@ class TodoCollector(BaseCollector):
                 # and, since the memo is populated only from a text that was
                 # read, an oversized file adds no memo entry either.
                 try:
-                    if full.stat().st_size > self.max_read_bytes:
+                    st = full.stat()
+                    # A FIFO / device reports st_size 0, so the size cap alone
+                    # would let open() block forever: skip non-regular files.
+                    if st.st_size > self.max_read_bytes or not S_ISREG(st.st_mode):
                         continue
                     # Shared per-scan decode: inside ``cli._collect``'s scope the
                     # first content collector to reach this path pays the read and

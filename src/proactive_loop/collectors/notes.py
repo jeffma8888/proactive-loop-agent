@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from proactive_loop.collectors.base import BaseCollector
+from proactive_loop.collectors.base import BaseCollector, is_regular_file
 # Reuse the EXACT walk-prune rules RecentFilesCollector uses (the SPEC-sanctioned
 # shared seam, mirroring large_file.py / merge_conflict.py) rather than restating
 # them here. WHY an import and not a copy: dir_source.py serves ONE shared
@@ -156,7 +156,8 @@ class NotesCollector(BaseCollector):
 
         for notes_dir in notes_dirs:
             for fpath in _walk_note_files(notes_dir):
-                if _is_hidden(fpath.name):
+                # A FIFO named *.md would block read_text forever: skip it.
+                if _is_hidden(fpath.name) or not is_regular_file(fpath):
                     continue
                 try:
                     text = fpath.read_text(encoding="utf-8", errors="replace")

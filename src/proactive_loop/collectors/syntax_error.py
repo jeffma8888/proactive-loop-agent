@@ -106,6 +106,7 @@ import struct
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from stat import S_ISREG
 
 from proactive_loop.collectors.base import BaseCollector, _remember_fifo
 # Only the FILE-level rule is imported now. The DIRECTORY prune moved to
@@ -347,9 +348,16 @@ def _pyc_header_matches(
     a buffered ``open(..., "rb")``: this runs once per candidate pyc on every cold
     scan, and a BufferedReader would fill a whole block-size buffer to return 16
     bytes. The descriptor is closed in ``finally`` on every path.
+
+    ``O_NONBLOCK`` because a ``__pycache__`` entry is not guaranteed to be a regular
+    file: a plain ``O_RDONLY`` open of a FIFO blocks until a writer appears, which
+    would hang the scan. Non-blocking, that open returns at once and the read sees
+    an empty header (a plain ``False``); on a regular file the flag is a no-op, so
+    this costs no ``stat`` on the hot path.
     """
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
-        fd = os.open(pyc_path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+        fd = os.open(pyc_path, flags)
     except (OSError, NotImplementedError):
         return False
     try:
@@ -513,7 +521,9 @@ class SyntaxErrorCollector(BaseCollector):
         # ``_parse_verdict``) can only help once the whole file is already decoded.
         try:
             st = full.stat()
-            if st.st_size > self.max_read_bytes:
+            # A FIFO / device reports st_size 0, so the size cap alone would
+            # let open() block forever: a non-regular file is skipped too.
+            if st.st_size > self.max_read_bytes or not S_ISREG(st.st_mode):
                 return None
             # The interpreter's own timestamp pyc, when its header matches this
             # very stat, is proof the source compiled clean -- so the read,

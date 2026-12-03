@@ -278,7 +278,9 @@ def read_text(full: Path, *, strict: bool) -> str | None:
 
     Callers must keep their own size guard BEFORE calling: each collector caps
     the bytes it is willing to decode (``max_read_bytes``), and that decision is
-    per-collector, so an oversized file must never reach this function.
+    per-collector, so an oversized file must never reach this function. The same
+    caller-side ``stat`` must also reject non-regular files (``S_ISREG``): a FIFO
+    reports ``st_size`` 0, passes every cap, and would block this read forever.
     """
     active = _SCOPE["depth"] > 0
     if active:

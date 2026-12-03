@@ -52,6 +52,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
+from stat import S_ISREG
 
 from proactive_loop.collectors.base import BaseCollector, _remember_fifo
 # Only the hidden-FILE test is still needed here. dir_source owns the package
@@ -293,7 +294,10 @@ class MergeConflictCollector(BaseCollector):
                 # or denies stat() mid-walk is skipped just like an unreadable one,
                 # and an oversized file is skipped BEFORE any decode happens.
                 try:
-                    if full.stat().st_size > self.max_read_bytes:
+                    st = full.stat()
+                    # A FIFO / device reports st_size 0, so the size cap alone
+                    # would let open() block forever: skip non-regular files.
+                    if st.st_size > self.max_read_bytes or not S_ISREG(st.st_mode):
                         continue
                     # Shared per-scan decode (see text_source): ``strict=False``
                     # preserves this collector's errors="replace" policy, so a

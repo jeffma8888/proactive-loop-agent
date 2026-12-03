@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from proactive_loop.collectors import dir_source
-from proactive_loop.collectors.base import BaseCollector
+from proactive_loop.collectors.base import BaseCollector, is_regular_file
 from proactive_loop.models import ContextSignal
 
 # The three manifest filenames we recognise. Deliberately narrow (spec Out of
@@ -96,7 +96,13 @@ class DependencyCollector(BaseCollector):
 
         The absolute path lives in `path` (mirrors RecentFilesCollector); the
         summary uses the *relative* path so it is stable and human-readable.
+
+        A non-regular manifest (a FIFO, or a link to one) raises ``OSError``
+        BEFORE any reader opens it -- an open would block forever -- so it takes
+        the caller's existing absorb path, exactly like an unreadable manifest.
         """
+        if not is_regular_file(path):
+            raise OSError(f"not a regular file: {rel}")
         if fname == "pyproject.toml":
             ecosystem, count, names = "Python", *self._count_pyproject(path)
         elif fname == "requirements.txt":

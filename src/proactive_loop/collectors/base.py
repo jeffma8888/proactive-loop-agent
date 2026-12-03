@@ -7,6 +7,8 @@ exceptions on missing directories or unavailable tools — degrade to [].
 from __future__ import annotations
 
 import logging
+import os
+import stat
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -136,6 +138,30 @@ def _remember_fifo[K, V](memo: dict[K, V], key: K, value: V, cap: int) -> None:
     while len(memo) >= cap:
         del memo[next(iter(memo))]
     memo[key] = value
+
+
+def is_regular_file(path: Path) -> bool:
+    """Return True only when *path* (symlinks followed) is a REGULAR file.
+
+    WHY this exists: ``os.walk`` lists FIFOs, sockets and device nodes alongside
+    real files, and their ``st_size`` is 0 -- under every collector's size cap. A
+    content read then calls ``open()``, which on a FIFO blocks FOREVER waiting for
+    a writer (and a symlink to ``/dev/zero`` reads without bound), so one stray
+    ``mkfifo pipe.py`` used to hang every perceiving verb with no exit code and no
+    stderr. Perception is the read-only, fail-open half of the loop; a read that
+    never returns violates that more badly than any exception would.
+
+    It only ``stat``s and NEVER opens, so asking is always safe. ``os.stat``
+    follows symlinks, so a link to a FIFO is non-regular and a link to a real file
+    is regular. Any ``OSError`` (missing path, dangling link, denied) is False:
+    the caller skips the path exactly as it would skip an unreadable one. Call
+    sites that ALREADY hold an ``os.stat_result`` check ``stat.S_ISREG`` on it
+    instead, so the guard costs them no second ``stat``.
+    """
+    try:
+        return stat.S_ISREG(os.stat(path).st_mode)
+    except OSError:
+        return False
 
 
 @runtime_checkable
