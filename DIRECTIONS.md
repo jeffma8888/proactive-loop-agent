@@ -1,6 +1,15 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-622
+    lenses: performance-and-throughput, narrative-and-docs
+    - Candidate A1 -- the L0 retry backoff stops sleeping past the run's `--max-seconds` ceiling
+    - Candidate A2 -- one checkpoint write per L1 iteration end, not two (fold the CHECK save into the iteration-bump save, and the DONE save into the last one)
+    - Candidate B1 -- exit code 2's two published enumerations (README row 2 and `_EXIT_CODES[2]` in `pla --help`) omit the refusals iter 619 just shipped and three older ones; name them and add a probe-driven guard
+    - Candidate B2 -- SPEC.md's per-verb usage lines omit 9 live flags across 7 verbs (including iter 619's `signals --from-snapshot`); restate them and guard per verb, not per file
+    - Candidate B3 -- restate two open ROADMAP rows whose numbers the live code contradicts, at net-negative bytes
+    winner: A1
+    ship: pending (not yet decided)
   iter-621
     lenses: simplification-and-deletion, performance-and-throughput
     - Candidate A1 -- `scan` and `signals` share one `--from-snapshot` conflict refusal and one replay-load wrapper; delete scan's hand-written refusal
@@ -10,7 +19,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- one checkpoint write per iteration end, not two: fold the CHECK-step save into the iteration-count save, and the DONE save into the last one
     - Candidate B3 -- human `pla runs` and `runs --summary` stop reading every run's meta.json, which they never display
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 9488ec8
   iter-620
     lenses: integration-and-adoption, simplification-and-deletion
     - Candidate A1 -- CI + `make check` give the just-shipped `signals --from-snapshot` its first executable consumer: verify the demo slate against the REPLAYED perception
@@ -3329,4 +3338,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-330 scouted iterations
+331 scouted iterations

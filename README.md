@@ -828,7 +828,7 @@ identical to a bare `Settings()`.
 | `PLA_SENSITIVE_CATEGORIES` | *(env-only)* | `health_admin,finance_legal` | Comma-separated `GoalCategory` values whose goals ALWAYS need human approval. REPLACES the default set (does not merge), so it can also narrow the gate. A blank or empty value keeps the default (the always-approve set can never be emptied via the environment). |
 | `PLA_MAX_ITERATIONS` | `--max-iterations` | `8` | Maximum PLAN/ACT/CHECK iterations for a single dispatched goal loop. |
 | `PLA_MAX_LLM_CALLS` | `--max-llm-calls` | `24` | Total LLM calls a dispatched loop may spend across its PLAN/CHECK steps (resumes included), a backstop budget. Checked before each PLAN, so a run that reaches N mid-iteration still finishes that iteration's CHECK and can end one iteration's calls (PLAN+CHECK) past N. The scan's own synthesize call is not counted. |
-| `PLA_MAX_SECONDS` | `--max-seconds` | *(none)* | Wall-clock ceiling in seconds for one dispatched loop invocation; checked before each PLAN, so the run stops BUDGET_EXHAUSTED after the iteration in flight. Unset = no time ceiling. Not persisted to `meta.json`, so a `resume` gets a fresh ceiling for its own leg. |
+| `PLA_MAX_SECONDS` | `--max-seconds` | *(none)* | Wall-clock ceiling in seconds for one dispatched loop invocation; checked before each PLAN, so the run stops BUDGET_EXHAUSTED after the iteration in flight; L0 retry backoff never sleeps past the ceiling, and a transient failure once it has passed ends the run BUDGET_EXHAUSTED instead of retrying. Unset = no time ceiling. Not persisted to `meta.json`, so a `resume` gets a fresh ceiling for its own leg. |
 
 **L0 resilience (retry / backoff)**
 

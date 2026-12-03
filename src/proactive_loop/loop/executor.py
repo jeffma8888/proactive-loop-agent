@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from proactive_loop.config import Settings
 from proactive_loop.llm.client import LLMClient, parse_json_block
-from proactive_loop.loop.resilience import Checkpoint, with_retry
+from proactive_loop.loop.resilience import Checkpoint, RetryDeadlineExceeded, with_retry
 from proactive_loop.loop.tools import ToolRegistry
 from proactive_loop.models import (
     CandidateGoal,
@@ -111,9 +111,32 @@ class GoalLoop:
         # a monotonic reading has no meaning in another process, so a resumed run
         # earns a fresh `max_seconds` ceiling for its own leg (see Settings).
         started = self._clock()
+        ceiling = self._settings.max_seconds
+        deadline = None if ceiling is None else started + ceiling
+        try:
+            return self._drive(state, started, deadline)
+        except RetryDeadlineExceeded:
+            # The ceiling ran out while an LLM call was backing off: stop on the
+            # same soft BUDGET_EXHAUSTED path as the pre-PLAN check (exit 0),
+            # rather than sleeping past the budget. Steps already recorded in the
+            # abandoned iteration stay in the checkpoint; it is not counted.
+            state.status = RunStatus.BUDGET_EXHAUSTED
+            self._save(state)
+            return state
 
+    def _drive(
+        self, state: RunState, started: float, deadline: float | None
+    ) -> RunState:
+        """Run iterations until DONE or a pre-PLAN budget check stops the loop.
+
+        Split out of :meth:`run` so its one ``RetryDeadlineExceeded`` handler
+        wraps every LLM call of every iteration. *deadline* is the absolute clock
+        reading the time ceiling expires at, or ``None`` when no ceiling is set.
+        """
         while not self._budget_exhausted(state, started):
-            plan_raw = self._llm(self.PLAN_TAG, self._plan_prompt(state), state)
+            plan_raw = self._llm(
+                self.PLAN_TAG, self._plan_prompt(state), state, deadline
+            )
             self._record(state, StepKind.PLAN, plan_raw)
 
             action = self._parse_action(plan_raw)
@@ -145,7 +168,7 @@ class GoalLoop:
             )
 
             check_raw = self._llm(
-                self.CHECK_TAG, self._check_prompt(state, observation), state
+                self.CHECK_TAG, self._check_prompt(state, observation), state, deadline
             )
             done, reason, check_parsed = self._parse_check(check_raw)
             if not check_parsed:
@@ -195,9 +218,11 @@ class GoalLoop:
         *started* is the clock reading taken when this invocation began. The
         time clause is evaluated in the SAME place as the two counters -- before
         a PLAN, never mid-iteration -- so all three budgets share one semantics:
-        an iteration that has begun always completes, and the ceiling is soft by
-        at most one iteration. ``None`` disables the clause, keeping runs that
-        set no ceiling byte-identical.
+        the ceiling is soft by at most one iteration. The one exception is L0
+        backoff, which is clamped to the same ceiling (see :meth:`_llm`), so a
+        transient failure once time is up abandons the iteration instead of
+        sleeping past it. ``None`` disables the clause, keeping runs that set no
+        ceiling byte-identical.
         """
         ceiling = self._settings.max_seconds
         return (
@@ -206,8 +231,15 @@ class GoalLoop:
             or (ceiling is not None and self._clock() - started >= ceiling)
         )
 
-    def _llm(self, tag: str, prompt: str, state: RunState) -> str:
-        """Make one retried model call for *tag* and count it against budget."""
+    def _llm(
+        self, tag: str, prompt: str, state: RunState, deadline: float | None = None
+    ) -> str:
+        """Make one retried model call for *tag* and count it against budget.
+
+        With a *deadline*, retry backoff is clamped to the time left before it,
+        and a transient failure after it raises ``RetryDeadlineExceeded``, which
+        :meth:`run` maps to BUDGET_EXHAUSTED. The abandoned call is NOT counted.
+        """
 
         def _call() -> str:
             return self._client.complete(
@@ -235,9 +267,26 @@ class GoalLoop:
                 exc,
             )
 
-        text = with_retry(
-            _call, self._settings.retry, sleep=self._sleep, on_retry=_count_retry
-        )
+        # Only a set ceiling gets a `remaining` probe: with none, with_retry never
+        # reads the clock, so runs (and scripted-clock tests) without a ceiling
+        # see exactly the clock reads they always did.
+        remaining = None if deadline is None else (lambda: deadline - self._clock())
+        try:
+            text = with_retry(
+                _call,
+                self._settings.retry,
+                sleep=self._sleep,
+                on_retry=_count_retry,
+                remaining=remaining,
+            )
+        except RetryDeadlineExceeded:
+            # Logged here, where the tag is known; run() owns the status change.
+            _LOG.warning(
+                "L1 time ceiling reached during L0 backoff for %s; run stopped "
+                "budget_exhausted",
+                tag,
+            )
+            raise
         state.llm_calls_used += 1
         return text
 

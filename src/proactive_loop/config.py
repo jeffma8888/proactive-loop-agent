@@ -205,9 +205,10 @@ class Settings(BaseModel):
     # Elapsed time is measured from the START OF THE INVOCATION, never persisted:
     # ``iterations_used`` carries across ``resume`` because it is a count, but a
     # monotonic clock reading is meaningless in another process, so a resumed run
-    # gets a fresh ceiling for its own leg. Checked before each PLAN, so an
-    # in-flight iteration always finishes (the ceiling is soft by one iteration,
-    # exactly like the two counters). ``+inf`` would mean "no ceiling" -- what
+    # gets a fresh ceiling for its own leg. Checked before each PLAN, so the
+    # ceiling is soft by one iteration (exactly like the two counters), except
+    # that L0 retry backoff is clamped to it and stops the run once it passes.
+    # ``+inf`` would mean "no ceiling" -- what
     # ``None`` already says honestly -- so ``allow_inf_nan=False`` refuses that
     # second spelling.
     max_seconds: float | None = Field(default=None, gt=0.0, allow_inf_nan=False)

@@ -63,18 +63,38 @@ def _backoff_delay(policy: RetryPolicy, attempt: int) -> float:
     return min(jittered, threading.TIMEOUT_MAX)
 
 
+class RetryDeadlineExceeded(Exception):
+    """A retryable failure arrived after the caller's time budget ran out.
+
+    WHY a distinct type rather than re-raising the transient error: the caller
+    still had attempts left, so the run did not fail -- it ran out of TIME. The
+    loop maps this to its soft ``BUDGET_EXHAUSTED`` stop (exit 0), exactly like
+    its pre-PLAN ceiling check, instead of surfacing a provider error (exit 1).
+    The original transient error is kept as ``__cause__`` for diagnosis.
+    """
+
+
 def with_retry(
     fn: Callable[[], T],
     policy: RetryPolicy,
     *,
     sleep: Callable[[float], object] = time.sleep,
     on_retry: Callable[[int, float, Exception], None] | None = None,
+    remaining: Callable[[], float] | None = None,
 ) -> T:
     """Call *fn*, retrying only throttle/timeout errors with exponential backoff.
 
     Re-raises the last error once ``policy.max_attempts`` is reached. *sleep* is
     injectable so tests can assert the backoff sequence without real waiting;
     *on_retry(attempt, delay, exc)* is an optional observability hook.
+
+    *remaining()*, when given, returns the seconds left in the caller's time
+    budget. WHY: an unbounded backoff (1+2+4 s at the default policy) can stretch
+    a run far past its wall-clock ceiling, so each delay is clamped to the time
+    left, and a transient failure with no time left raises
+    :class:`RetryDeadlineExceeded` without sleeping, calling *on_retry* or
+    trying again. ``None`` (the default) never consults it, so callers with no
+    budget keep the exact call sequence they had before.
     """
     attempt = 0
     while True:
@@ -86,6 +106,15 @@ def with_retry(
             if attempt >= policy.max_attempts:
                 raise
             delay = _backoff_delay(policy, attempt)
+            if remaining is not None:
+                # Read only here, on a retry that would otherwise sleep, so a
+                # budgeted call that never fails costs no extra clock read.
+                left = remaining()
+                if left <= 0:
+                    raise RetryDeadlineExceeded(
+                        f"time budget exhausted after attempt {attempt}: {exc}"
+                    ) from exc
+                delay = min(delay, left)
             if on_retry is not None:
                 on_retry(attempt, delay, exc)
             sleep(delay)

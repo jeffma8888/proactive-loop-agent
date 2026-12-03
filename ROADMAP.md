@@ -242,3 +242,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #404 signals --from-snapshot (foundry iter 327)
 - #405 exclude-path: one helper (foundry iter 327)
 - #406 CHECK prompt: capped observation (foundry iter 327)
+- #407 L0 backoff: capped by --max-seconds (foundry iter 327)

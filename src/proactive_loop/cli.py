@@ -1118,7 +1118,8 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Stop this run's dispatched loop once it has been executing for N "
             "seconds, overriding PLA_MAX_SECONDS (default: no ceiling). Checked "
-            "before each PLAN, so an in-flight iteration always finishes. Absent "
+            "before each PLAN; retry backoff is also capped by the ceiling, and a "
+            "transient failure once it has passed stops the run. Absent "
             "leaves the environment or built-in default in force. Must be > 0; "
             "anything else is a usage error (exit 2) at parse time."
         ),

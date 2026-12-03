@@ -31,6 +31,7 @@ from proactive_loop.loop.executor import GoalLoop
 from proactive_loop.loop.resilience import Checkpoint, with_retry
 from proactive_loop.loop.tools import ToolRegistry
 from proactive_loop.models import CandidateGoal, RunState, RunStatus, StepKind
+from tests.test_iter356_behavior import iter356_backoff_cap
 
 
 # --- shared fixtures -------------------------------------------------------
@@ -227,8 +228,17 @@ def test_with_retry_backoff_is_capped_at_max() -> None:
 # --- GoalLoop wraps LLM calls in with_retry --------------------------------
 
 
-def test_goalloop_recovers_from_throttle_within_a_run(tmp_path: Path) -> None:
-    """A throttled PLAN retries with backoff, then the run completes."""
+def test_goalloop_recovers_from_throttle_within_a_run(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A throttled PLAN retries with backoff, then the run completes.
+
+    Also hosts the zero-item iter-356 oracle (L0 backoff capped by ``--max-seconds``): the README
+    collected-item wall left no free item, so its behaviors ride on this retry fence.
+    """
     tools = _tools(tmp_path)
     client = ScriptedLLMClient(
         [
@@ -252,6 +262,8 @@ def test_goalloop_recovers_from_throttle_within_a_run(tmp_path: Path) -> None:
     # Two throttles on the first PLAN => two backoff sleeps of 1.0 and 2.0.
     assert sleeps == [1.0, 2.0]
     assert (tmp_path / "artifacts" / "out.md").read_text() == "done"
+
+    iter356_backoff_cap(tmp_path, monkeypatch, capsys, caplog)
 
 
 # --- budget exhaustion -----------------------------------------------------
