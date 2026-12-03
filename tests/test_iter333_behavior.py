@@ -177,8 +177,3 @@ def test_pyc_probe_opens_only_listed_pycs(tmp_path: Path, monkeypatch: pytest.Mo
         if key.startswith("PLA_"):
             monkeypatch.delenv(key, raising=False)
     assert iter597_pyc_listing(monkeypatch, tmp_path / "h") == 6
-    # HOSTED arm (foundry iter 610): the raw os.open/os.read header probe keeps its
-    # verdict. It costs no collected item because the suite sits on the 6-item wall.
-    from tests.test_iter345_behavior import iter610_pyc_raw_read
-
-    assert iter610_pyc_raw_read(tmp_path / "raw") == 6

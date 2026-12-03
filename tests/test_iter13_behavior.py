@@ -378,8 +378,3 @@ def test_behavior_16_plan_prompt_advertises_search_files(
     prompt = loop._plan_prompt(state)
 
     assert "search_files" in prompt, prompt
-    # iter 621 hosted oracle (zero new collected items; see its module docstring):
-    # the sibling L1 prompt -- CHECK caps the observation it forwards.
-    from tests.test_iter355_behavior import iter621_check_prompt_observation_cap
-
-    iter621_check_prompt_observation_cap(tmp_path, monkeypatch, capsys)

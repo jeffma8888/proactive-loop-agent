@@ -233,10 +233,6 @@ def test_b7a_published_code_set_and_help_block_unchanged(tmp_path, monkeypatch, 
     assert "130" not in block
     assert re.findall(r"(?m)^  (\d+)  ", block) == ["0", "1", "2", "3", "4", "5"]
     assert hashlib.sha256(block.encode()).hexdigest() == EXIT_BLOCK_SHA256
-    # Hosts foundry iter 611's `interrupts:` note oracle (no new collected item).
-    from tests.test_iter346_behavior import iter611_help_interrupt_note
-
-    assert iter611_help_interrupt_note(tmp_path, monkeypatch, capsys) == 7
 
 
 def _post_table_paragraph(text: str) -> str:

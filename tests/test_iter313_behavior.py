@@ -282,7 +282,3 @@ def test_b1_to_b8_paste_hints_select_by_unique_title(
     _b1_b2_b3_b7_run_hints_print_quoted_title(tmp_path / "b1", capsys)
     _b4_b6_dispatch_preview_and_duplicate_fallback(tmp_path / "b4", capsys)
     _b5_b8_hint_survives_rescan_json_unchanged(tmp_path / "b5", capsys)
-    # Hosted (no new collected item; test_iter270's wall): foundry iter 613, row #398.
-    from tests.test_iter348_behavior import iter613_dispatch_hints_carry_state_dir
-
-    iter613_dispatch_hints_carry_state_dir(tmp_path / "iter613", monkeypatch, capsys)

@@ -16,6 +16,7 @@ import ast
 import importlib
 import inspect
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -133,12 +134,18 @@ def test_harness_regression_fails_under_its_own_name(
 
 
 def test_readme_publishes_the_raised_floor_and_keeps_the_intro() -> None:
-    """B4: only the two floor tokens moved; the old floor is gone from README."""
+    """B4: both intro sentences publish a floor at least as high as this raise's, and the
+    floor it superseded is gone from README. Monotone rather than pinned to NEW_FLOOR, so
+    a LATER raise (foundry iter 623's) does not red this settled oracle; the live
+    floor itself is pinned by the PUBLISHED_FLOOR_CARRIERS."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert MARKER in readme
     intro = readme.split(MARKER, 1)[0]
-    assert f"**{NEW_FLOOR}+ tests**" in intro
-    assert f"**{NEW_FLOOR}+ passing tests**" in intro
+    new_floor = int(NEW_FLOOR.replace(",", ""))
+    for sentence in ("tests", "passing tests"):
+        claims = re.findall(rf"\*\*(\d,\d00)\+ {sentence}\*\*", intro)
+        assert len(claims) == 1, (sentence, claims)
+        assert int(claims[0].replace(",", "")) >= new_floor, (sentence, claims)
     assert "What this project demonstrates" in intro
     assert OLD_FLOOR not in readme
 

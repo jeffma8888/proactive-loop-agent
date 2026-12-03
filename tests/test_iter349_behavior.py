@@ -136,3 +136,9 @@ def iter614_one_fifo_memo_body(monkeypatch: pytest.MonkeyPatch) -> None:
     _b3_helper_semantics()
     _b4_call_time_caps(monkeypatch)
     _b5_roadmap_row()
+
+
+def test_iter614_one_fifo_memo_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    iter614_one_fifo_memo_body(monkeypatch)

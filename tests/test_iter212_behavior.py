@@ -339,10 +339,6 @@ def test_b01_sibling_verbs_are_untouched(
         assert args.exclude_path == ["x"], (
             f"`{verb}` must accept --exclude-path: rows #249/#402 unfenced it"
         )
-    # iter 617 hosted oracle (zero new collected items; see its module docstring).
-    from tests.test_iter351_behavior import iter617_watch_exclude_path
-
-    iter617_watch_exclude_path(tmp_path, monkeypatch, capsys)
 
 
 # ===========================================================================

@@ -88,10 +88,9 @@ UNDERSCORE_CARRIERS = (
 #: STALE/SUPERSEDED family moves one step behind it, so exactly these sites keep
 #: naming the old number -- as a RECORD, never as a live claim.
 SUPERSEDED_ALLOWANCES: dict[str, tuple[str, ...]] = {
-    # The row that records the headroom-gauge defect measured at the old floor. Factory
-    # iter 301 SHIPPED that row (#271) and retired it, so the mention moved with it out
-    # of ROADMAP.md and into its ROADMAP_ARCHIVE.md retirement bullet.
-    "ROADMAP_ARCHIVE.md": ("make readme-headroom",),
+    # ROADMAP_ARCHIVE.md left this map at foundry iter 623's floor raise: its
+    # `make readme-headroom` bullets (#271/#282) record OLDER floors, and nothing in the
+    # archive names the floor that raise superseded, so the exemption was dead weight.
     "tests/test_iter143_behavior.py": ("STALE_FLOOR_TOKEN", "is gone from"),
     "tests/test_iter171_behavior.py": ("STALE_FLOOR_TOKEN", "not in intro"),
     "tests/test_iter238_behavior.py": ("SUPERSEDED_FLOOR",),

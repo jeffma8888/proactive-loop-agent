@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-623
+    lenses: narrative-and-docs, new-capability
+    - Candidate A1 -- OPERATOR PIN 2026-12-03: un-host the hosted oracles into their own collected items and bump both intro '6,100+' to '6,200+'
+    - Candidate A2 -- a drift guard: every `tests/test_iter*_behavior.py` owns at least one collected item, and its docstring says so
+    - Candidate A3 -- README's L0 resilience table still describes the pre-622 retry contract
+    - Candidate B1 -- OPERATOR PIN 2026-12-03: un-host the hosted oracles into their own collected items and bump both intro '6,100+' to '6,200+'
+    - Candidate B2 -- `working_tree` perceives a branch that is BEHIND its upstream, or whose upstream is `[gone]`, from the status header it already reads
+    - Candidate B3 -- a manifest that does not parse becomes a perceived signal, not a stderr diagnostic
+    winner: A1
+    ship: pending (not yet decided)
   iter-622
     lenses: performance-and-throughput, narrative-and-docs
     - Candidate A1 -- the L0 retry backoff stops sleeping past the run's `--max-seconds` ceiling
@@ -9,7 +19,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- SPEC.md's per-verb usage lines omit 9 live flags across 7 verbs (including iter 619's `signals --from-snapshot`); restate them and guard per verb, not per file
     - Candidate B3 -- restate two open ROADMAP rows whose numbers the live code contradicts, at net-negative bytes
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED ebbbafc
   iter-621
     lenses: simplification-and-deletion, performance-and-throughput
     - Candidate A1 -- `scan` and `signals` share one `--from-snapshot` conflict refusal and one replay-load wrapper; delete scan's hand-written refusal
@@ -3338,4 +3348,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-331 scouted iterations
+332 scouted iterations

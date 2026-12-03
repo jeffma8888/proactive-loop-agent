@@ -561,13 +561,6 @@ def test_b05b_max_llm_calls_bounds_the_same_run_independently(
     assert dispatched["status"] == "budget_exhausted", (
         f"expected budget_exhausted, got {dispatched['status']!r}"
     )
-    # Hosted oracle (foundry iter 616, no new collected item on the binding wall):
-    # the docs state the SAME soft bound this run just observed.
-    from tests.test_iter350_behavior import iter616_llm_call_budget_documented_as_soft_backstop
-
-    iter616_llm_call_budget_documented_as_soft_backstop(
-        tmp_path / "iter616", monkeypatch, capsys
-    )
 
 
 def test_b05c_the_bound_is_the_flags_doing_not_the_scripts(

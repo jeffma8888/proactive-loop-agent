@@ -173,3 +173,11 @@ def iter613_dispatch_hints_carry_state_dir(
     rows = [ln for ln in ROADMAP.read_text(encoding="utf-8").splitlines()
             if ln.startswith(ROW_PREFIX)]  # fmt: skip
     assert len(rows) == 1 and rows[0].endswith("(foundry iter 327)"), rows
+
+
+def test_iter613_dispatch_hints_carry_state_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    iter613_dispatch_hints_carry_state_dir(tmp_path / "iter613", monkeypatch, capsys)

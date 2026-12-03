@@ -243,3 +243,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #405 exclude-path: one helper (foundry iter 327)
 - #406 CHECK prompt: capped observation (foundry iter 327)
 - #407 L0 backoff: capped by --max-seconds (foundry iter 327)
+- #408 Floor 6,100 -> 6,200; 12 hosted oracles collected (foundry iter 327)

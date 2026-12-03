@@ -147,3 +147,11 @@ def iter611_help_interrupt_note(
     assert len(rows) == 1 and "130" in rows[0], rows
     checks += 1
     return checks
+
+
+def test_iter611_help_interrupt_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    assert iter611_help_interrupt_note(tmp_path, monkeypatch, capsys) == 7

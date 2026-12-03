@@ -312,10 +312,6 @@ def test_b07_an_empty_baseline_is_valid_and_suppresses_nothing(
         bare = _stdout(ws, *surface)
         assert _stdout(ws, *surface, "--baseline", empty) == bare, surface
         assert _stdout(ws, *surface, "--baseline", foreign) == bare, surface
-    # Hosts foundry iter 619's `signals --from-snapshot` oracle (no new collected item).
-    from tests.test_iter353_behavior import iter619_signals_from_snapshot
-
-    iter619_signals_from_snapshot(tmp_path / "iter619", monkeypatch, capsys)
 
 
 # Behavior 8: every malformed baseline is a USAGE error. The last three cases are NOT in

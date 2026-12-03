@@ -326,3 +326,11 @@ def iter618_resume_absolute_workspace(
     _b4_resume_refuses_missing_workspace(base, monkeypatch, capsys)
     _b5_unchanged_paths(base, monkeypatch, capsys)
     _b6_docs(capsys)
+
+
+def test_iter618_resume_absolute_workspace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    iter618_resume_absolute_workspace(tmp_path / "iter618", monkeypatch, capsys)

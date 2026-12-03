@@ -242,11 +242,6 @@ def test_b01_repeated_flag_means_the_union_of_both_collectors(
         "--collector todos --collector license must perceive with BOTH collectors and "
         f"nothing else; snapshot sources={_sources(_snapshot(snap))!r}"
     )
-    # iter 620 hosted oracle (zero new collected items; see its module docstring):
-    # the sibling perception filter's one shared --exclude-path helper.
-    from tests.test_iter354_behavior import iter620_exclude_paths_helper
-
-    iter620_exclude_paths_helper(tmp_path, monkeypatch, capsys)
 
 
 # ---------------------------------------------------------------------------

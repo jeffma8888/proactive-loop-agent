@@ -216,11 +216,6 @@ def test_b7_cap_fifo_and_zero_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert pyc_vouch_memo_stats() == {"hits": 0, "entries": 0}
     assert pyc_trusted_count() == before + 6, "cap 0 still trusts via the probe"
 
-    # Hosted (foundry iter 614): the five memos share one FIFO eviction body.
-    from tests.test_iter349_behavior import iter614_one_fifo_memo_body
-
-    iter614_one_fifo_memo_body(monkeypatch)
-
 
 def test_b8_direct_probe_is_unmemoized(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ws = tmp_path / "ws"

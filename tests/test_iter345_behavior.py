@@ -247,3 +247,9 @@ def iter610_pyc_raw_read(root: Path) -> int:
     _check_b2b3_directory_at_pyc_path_refuses_and_closes(root)
     _check_b4_real_compiled_pycs_match_reference(root)
     return 6
+
+
+def test_iter610_pyc_raw_read(tmp_path: Path) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    assert iter610_pyc_raw_read(tmp_path / "raw") == 6

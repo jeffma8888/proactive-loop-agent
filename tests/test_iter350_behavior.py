@@ -162,3 +162,11 @@ def iter616_llm_call_budget_documented_as_soft_backstop(
     _b2_readme_row_is_truthful()
     _b3_help_is_truthful(monkeypatch, capsys)
     _b4_observed_bound_matches_docs(tmp_path / "b4", monkeypatch, capsys)
+
+
+def test_iter616_llm_call_budget_documented_as_soft_backstop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    iter616_llm_call_budget_documented_as_soft_backstop(tmp_path / "iter616", monkeypatch, capsys)

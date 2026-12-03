@@ -347,3 +347,14 @@ def iter356_backoff_cap(
     _b4_no_time_left_stops_the_run_without_another_attempt(root / "b4", caplog)
     _b5_with_retry_remaining_contract()
     _b6_b7_cli_run_stops_under_throttle_and_the_cap_is_documented(root / "b6", monkeypatch, capsys)
+
+
+def test_iter622_backoff_cap(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    iter356_backoff_cap(tmp_path, monkeypatch, capsys, caplog)

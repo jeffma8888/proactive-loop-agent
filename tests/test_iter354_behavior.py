@@ -244,3 +244,11 @@ def iter620_exclude_paths_helper(
     _b6_scan(ws, root, capsys)
     _b7_run(ws, root, capsys)
     _b8_watch(ws, root, monkeypatch, capsys)
+
+
+def test_iter620_exclude_paths_helper(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    iter620_exclude_paths_helper(tmp_path, monkeypatch, capsys)

@@ -126,3 +126,11 @@ def iter612_resume_artifacts_stay_in_run_dir(
     # The ledger row this iteration ships.
     rows_md = [ln for ln in ROADMAP.read_text().splitlines() if ln.startswith(ROW_PREFIX)]
     assert len(rows_md) == 1 and "(foundry iter 327)" in rows_md[0], rows_md
+
+
+def test_iter612_resume_artifacts_stay_in_run_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    iter612_resume_artifacts_stay_in_run_dir(tmp_path / "iter612", monkeypatch, capsys)

@@ -241,3 +241,11 @@ def iter621_check_prompt_observation_cap(
     _b3_large_observation_is_truncated(base)
     _b4_end_to_end_run(base, monkeypatch, capsys)
     _b5_plan_prompt_unaffected(base)
+
+
+def test_iter621_check_prompt_observation_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Own collected item (un-hosted in foundry iter 623), so a regression is reported
+    under THIS behavior's name instead of an unrelated host test's."""
+    iter621_check_prompt_observation_cap(tmp_path, monkeypatch, capsys)
