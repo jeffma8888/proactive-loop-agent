@@ -76,7 +76,9 @@ L0  RESILIENCE               retry + exponential backoff + jitter on throttle/ti
   extending and in-place editing of files, one relocate, one delete, and
   read-only reading / ranged reading / diffing / discovery. Every one of them
   is named with its access class in
-  [ACT sandbox tool allowlist](#act-sandbox-tool-allowlist) below.
+  [ACT sandbox tool allowlist](#act-sandbox-tool-allowlist) below. The CHECK
+  step sees at most the first 4,000 chars of a tool observation (a larger one
+  ends in a one-line truncation note), while the checkpoint keeps the full text.
 - **L0 resilience** wraps every model call in retry-with-backoff and checkpoints
   the run state after every step, so a throttle blip or a crash never loses more
   than the in-flight step. Each recovered retry is counted on the run and shown

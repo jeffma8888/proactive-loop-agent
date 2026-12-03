@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-621
+    lenses: simplification-and-deletion, performance-and-throughput
+    - Candidate A1 -- `scan` and `signals` share one `--from-snapshot` conflict refusal and one replay-load wrapper; delete scan's hand-written refusal
+    - Candidate A2 -- `_state_dir_guard` + `_run_dir_guard` become one `_not_a_directory_guard(path, *, flag)`
+    - Candidate A3 -- `_cmd_signals` reads its own parser's attributes as `args.X`, deleting 10 dead `getattr(args, X, default)` fallbacks
+    - Candidate B1 -- the CHECK prompt caps the tool observation it forwards (the PLAN transcript already caps each step at 200 chars)
+    - Candidate B2 -- one checkpoint write per iteration end, not two: fold the CHECK-step save into the iteration-count save, and the DONE save into the last one
+    - Candidate B3 -- human `pla runs` and `runs --summary` stop reading every run's meta.json, which they never display
+    winner: B1
+    ship: pending (not yet decided)
   iter-620
     lenses: integration-and-adoption, simplification-and-deletion
     - Candidate A1 -- CI + `make check` give the just-shipped `signals --from-snapshot` its first executable consumer: verify the demo slate against the REPLAYED perception
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- one `--from-snapshot` conflict refusal and replay loader for `scan` and `signals`, deleting scan's hand-written `--collector` refusal
     - Candidate B3 -- `_cmd_signals` stops reading its own parser's attributes through `getattr(args, X, default)`
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 4ffd453
   iter-619
     lenses: hardening/DX, integration-and-adoption
     - Candidate A1 -- `dispatch` from another cwd runs ACT against a NON-EXISTENT workspace and reports `done`, because the slate records `workspace_root` as typed (relative)
@@ -3319,4 +3329,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-329 scouted iterations
+330 scouted iterations

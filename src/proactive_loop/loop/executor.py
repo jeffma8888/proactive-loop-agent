@@ -45,6 +45,14 @@ _CHECK_BAD_DONE = (
     "(true or false), not a string/number/null; treating the goal as not done"
 )
 
+# Most chars of one tool observation the CHECK prompt forwards. WHY a cap: the
+# L1 loop is budget-bounded in calls (--max-llm-calls) but nothing bounded the
+# SIZE of a call -- one read_file ACT on a large file made every CHECK prompt as
+# big as that file. The PLAN transcript already caps each step at 200 chars;
+# CHECK only needs enough to judge completion, and the checkpoint's ACT step
+# still persists the full text, so trace/resume lose nothing.
+_MAX_CHECK_OBSERVATION_CHARS: int = 4000
+
 # Module logger (name resolves to "proactive_loop.loop.executor"). WHY only
 # obtain a logger, never configure it: this layer just EMITS the resilience
 # records -- the "L0 retry " INFO for a recovered backoff-retry and the
@@ -345,7 +353,18 @@ class GoalLoop:
         )
 
     def _check_prompt(self, state: RunState, observation: str) -> str:
-        """Build the CHECK prompt: goal plus the latest tool observation."""
+        """Build the CHECK prompt: goal plus the latest tool observation.
+
+        An observation longer than ``_MAX_CHECK_OBSERVATION_CHARS`` is cut to
+        that prefix plus a one-line trailer naming the full length, so the
+        model knows it saw a slice; a shorter one is forwarded byte-identical.
+        """
+        cap = _MAX_CHECK_OBSERVATION_CHARS
+        if len(observation) > cap:
+            observation = (
+                f"{observation[:cap]}\n... (observation truncated: "
+                f"showing first {cap} of {len(observation)} chars)"
+            )
         return (
             f"GOAL: {state.goal.title}\n"
             f"LATEST OBSERVATION:\n{observation}\n\n"

@@ -368,7 +368,9 @@ def test_behavior_15_unknown_tool_lists_search_files(tmp_path: Path) -> None:
 # ===========================================================================
 
 
-def test_behavior_16_plan_prompt_advertises_search_files(tmp_path: Path) -> None:
+def test_behavior_16_plan_prompt_advertises_search_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     tools, _, _ = _registry(tmp_path)
     loop = _loop(tools)
     state = RunState(goal=_goal())
@@ -376,3 +378,8 @@ def test_behavior_16_plan_prompt_advertises_search_files(tmp_path: Path) -> None
     prompt = loop._plan_prompt(state)
 
     assert "search_files" in prompt, prompt
+    # iter 621 hosted oracle (zero new collected items; see its module docstring):
+    # the sibling L1 prompt -- CHECK caps the observation it forwards.
+    from tests.test_iter355_behavior import iter621_check_prompt_observation_cap
+
+    iter621_check_prompt_observation_cap(tmp_path, monkeypatch, capsys)
