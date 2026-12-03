@@ -219,7 +219,10 @@ def test_b01_single_collector_is_accepted(ws: Path, tmp_path: Path) -> None:
 
 
 def test_b01_repeated_flag_means_the_union_of_both_collectors(
-    ws: Path, tmp_path: Path
+    ws: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     snap = tmp_path / "union.json"
     code, _out, err = _run(
@@ -239,6 +242,11 @@ def test_b01_repeated_flag_means_the_union_of_both_collectors(
         "--collector todos --collector license must perceive with BOTH collectors and "
         f"nothing else; snapshot sources={_sources(_snapshot(snap))!r}"
     )
+    # iter 620 hosted oracle (zero new collected items; see its module docstring):
+    # the sibling perception filter's one shared --exclude-path helper.
+    from tests.test_iter354_behavior import iter620_exclude_paths_helper
+
+    iter620_exclude_paths_helper(tmp_path, monkeypatch, capsys)
 
 
 # ---------------------------------------------------------------------------

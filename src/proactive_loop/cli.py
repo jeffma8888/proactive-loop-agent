@@ -1937,7 +1937,7 @@ def build_parser() -> argparse.ArgumentParser:
     # it every tick of a long-lived watch spends the bounded synthesis prompt on
     # vendored/generated/fixture trees the user already keeps out of `scan`, and
     # proposes goals for them. Same validator (_nonempty_glob, exit 2 before any
-    # scan) and same predicate (_path_excluded, applied in scan_once), so a watch
+    # scan) and same rebuild (_exclude_paths, called in scan_once), so a watch
     # tick and `scan --exclude-path` select the identical set by construction.
     # Absent (default None) keeps every tick byte-identical to before.
     p_watch.add_argument(
@@ -4256,6 +4256,35 @@ def _path_excluded(path: str | None, patterns: list[str] | None) -> bool:
     )
 
 
+def _exclude_paths(
+    snapshot: WorkspaceSnapshot, globs: list[str] | None
+) -> WorkspaceSnapshot:
+    """Drop every signal whose path ``_path_excluded`` matches (the ``--exclude-path`` rebuild).
+
+    The ONE place ``scan``, ``run`` and ``watch`` narrow a collected snapshot by
+    location, so the three verbs perceive the identical set by construction and a
+    future change to the rebuild (a counting or ordering rule) cannot drift between
+    hand-copied blocks. Load-bearing choices:
+
+    * **Filter AFTER collect, never upstream**: a signal's path does not exist until
+      its collector has run, so every collector still RUNS (``--exclude-path``
+      composes with ``--collector`` as a plain AND) and a path-less repo-level signal
+      is never excluded, not even by ``'*'`` -- that rule lives in ``_path_excluded``,
+      the same predicate ``_select_signals`` delegates to, so there is no second
+      matcher either.
+    * **``model_copy(update=...)``, not a fresh ``WorkspaceSnapshot(...)``**, so
+      ``root`` and the ``collected_at`` stamp survive verbatim; the input snapshot is
+      never mutated.
+    * **Truthiness, not ``is not None``**: ``None`` and ``[]`` return the SAME object
+      with no rebuild, keeping the no-flag and empty-list paths byte-identical.
+    * The comprehension preserves collector order.
+    """
+    if not globs:
+        return snapshot
+    kept = [s for s in snapshot.signals if not _path_excluded(s.path, globs)]
+    return snapshot.model_copy(update={"signals": kept})
+
+
 # The six keys that DEFINE a signal on the wire, in the order ``_signals_json_payload``
 # emits them. Named ONCE, here, because two sides read them: the live signals and a
 # saved baseline document. A tuple (not a set) because an identity is ORDERED.
@@ -6047,28 +6076,10 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         # _collect seam under run/signals/watch still calls _collect(workspace).
         only = set(args.collector) if args.collector else None
         snapshot = _collect(workspace, only=only)
-    # --exclude-path is the LOCATION-shaped companion to that allowlist, and it is
-    # applied HERE -- after the collect that produced the snapshot and ABOVE every
-    # consumer of it -- so the --snapshot audit document and the synthesis prompt
-    # inherit it by construction rather than by two call sites staying in sync. It
-    # filters the COLLECTED snapshot instead of pruning upstream because a signal's
-    # path does not exist until its collector has run; that is also why every
-    # collector still RUNS and why a path-less (repo-level) signal can never be
-    # excluded, not even by '*'.
-    #
-    # _path_excluded is the SAME predicate the signals verb's _select_signals
-    # delegates its path clause to, so `scan --exclude-path P` and
-    # `signals --exclude-path P` select the identical set by construction -- there is
-    # no second matcher to drift. model_copy(update=...) rather than a fresh
-    # WorkspaceSnapshot(...) so `root` and the `collected_at` stamp survive verbatim,
-    # and the comprehension preserves collector order. Truthiness (not `is not None`)
-    # keeps both the no-flag and the empty-list paths byte-identical by skipping the
-    # rebuild entirely.
-    if args.exclude_path:
-        kept = [
-            s for s in snapshot.signals if not _path_excluded(s.path, args.exclude_path)
-        ]
-        snapshot = snapshot.model_copy(update={"signals": kept})
+    # --exclude-path, the LOCATION-shaped companion to that allowlist, is applied HERE --
+    # ABOVE every consumer, so the --snapshot document and the synthesis prompt inherit
+    # it by construction. Why it filters after collect: see _exclude_paths.
+    snapshot = _exclude_paths(snapshot, args.exclude_path)
     # Written ONCE, here: after the collect that produced it and BEFORE synthesis. That
     # position is load-bearing twice over. It is above every --format branch, so all five
     # inherit the behavior by construction rather than by five copies staying in sync; and
@@ -6376,49 +6387,25 @@ def _cmd_run(args: argparse.Namespace) -> int:
                 f"perception narrowed to {len(only)} of {len(all_collectors())} "
                 f"collectors: {', '.join(sorted(only))}"
             )
-        # The LOCATION filter, applied HERE -- below the collect that produced the
-        # snapshot and ABOVE every consumer of it -- so the --snapshot audit document,
-        # the synthesis prompt and the --dry-run report all inherit it by construction
-        # rather than by three call sites staying in sync. It filters the COLLECTED
-        # snapshot instead of pruning upstream because a signal's path does not exist
-        # until its collector has run; that is also why every collector still RUNS
-        # (so this composes with --collector as a plain AND, neither flag changing the
-        # other's meaning) and why a path-less repo-level signal can never be excluded,
-        # not even by '*'.
+        # The LOCATION filter, applied HERE -- ABOVE every consumer of the snapshot, so
+        # the --snapshot document, the synthesis prompt and the --dry-run report all
+        # inherit it by construction. Why it filters after collect: see _exclude_paths.
         #
-        # _path_excluded is the SAME predicate _cmd_scan and _select_signals delegate
-        # their path clause to, so `run --exclude-path P` selects exactly what
-        # `scan --exclude-path P` does over the same snapshot -- there is no second
-        # matcher to drift, and this adds no module-level symbol. model_copy(update=...)
-        # rather than a fresh WorkspaceSnapshot(...) so `root` and the `collected_at`
-        # stamp survive verbatim, and the comprehension preserves collector order.
-        # Truthiness (not `is not None`) keeps both the no-flag and the empty-list paths
-        # byte-identical by skipping the rebuild AND the line below entirely.
-        #
-        # The rebuild and the count reported for it live in ONE block on purpose: the
-        # count is a difference across the rebuild, so splitting them would either
-        # thread a local across the --collector announce or re-derive a number that can
-        # then disagree with what was actually dropped. Placed BELOW the --collector
-        # line so a narrowing reads collector-then-location, and as a SEPARATE `if` so
-        # a --collector-only invocation's stdout stays byte-identical. Same reasons as
-        # that line for being a plain print and for reporting at all: `run` is the verb
-        # that ACTS, so what it was allowed to see is a safety fact, not a display
-        # preference, and under --json the whole body is already redirected to stderr so
-        # the JSON payload's key set is untouched. sorted(set(...)) makes the line
-        # identical regardless of the order the globs were passed or how often one was
-        # repeated.
+        # The announce stays at the call site because its count is a difference ACROSS
+        # the helper call (`before - len(snapshot.signals)`), so it can never disagree
+        # with what was actually dropped. Placed BELOW the --collector line so a
+        # narrowing reads collector-then-location, and as a SEPARATE `if` so a
+        # --collector-only invocation's stdout stays byte-identical. `run` is the verb
+        # that ACTS, so what it was allowed to see is a safety fact; under --json the
+        # body is already redirected to stderr, leaving the payload's key set untouched.
+        # sorted(set(...)) makes the line independent of glob order and repetition.
         if args.exclude_path:
             globs = sorted(set(args.exclude_path))
             before = len(snapshot.signals)
-            kept = [
-                s
-                for s in snapshot.signals
-                if not _path_excluded(s.path, args.exclude_path)
-            ]
-            snapshot = snapshot.model_copy(update={"signals": kept})
+            snapshot = _exclude_paths(snapshot, args.exclude_path)
             print(
-                f"perception excluded {before - len(kept)} of {before} signals "
-                f"by path: {', '.join(globs)}"
+                f"perception excluded {before - len(snapshot.signals)} of {before} "
+                f"signals by path: {', '.join(globs)}"
             )
         # The INSTANCE filter, applied HERE -- below the two narrowings it composes with
         # and ABOVE every consumer of the snapshot -- so the --snapshot audit document,
@@ -7664,13 +7651,8 @@ def _cmd_watch(args: argparse.Namespace) -> int:
         count += 1
         print(f"=== scan {count} ===", file=sys.stderr if use_json else sys.stdout)
         snapshot = _collect(workspace)
-        # The same filter shape as _cmd_scan: truthiness skips the rebuild on a
-        # no-flag tick, and model_copy keeps `root`/`collected_at` verbatim.
-        if args.exclude_path:
-            kept = [
-                s for s in snapshot.signals if not _path_excluded(s.path, args.exclude_path)
-            ]
-            snapshot = snapshot.model_copy(update={"signals": kept})
+        # The SAME rebuild scan and run call, so a tick perceives what `scan` does.
+        snapshot = _exclude_paths(snapshot, args.exclude_path)
         slate = GoalSynthesizer(client, settings).synthesize(snapshot)
         decisions = gate_slate(slate, settings)
         if use_json:

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-620
+    lenses: integration-and-adoption, simplification-and-deletion
+    - Candidate A1 -- CI + `make check` give the just-shipped `signals --from-snapshot` its first executable consumer: verify the demo slate against the REPLAYED perception
+    - Candidate A2 -- `--from-snapshot -` reads the recorded document from stdin (`signals` and `scan`)
+    - Candidate A3 -- `signals --github`: print each reported signal as a GitHub Actions `::warning file=<path>::<summary>` workflow command
+    - Candidate B1 -- `scan`, `run` and `watch` share one `_exclude_paths(snapshot, globs)` filter instead of three hand-copied comprehension + `model_copy` blocks
+    - Candidate B2 -- one `--from-snapshot` conflict refusal and replay loader for `scan` and `signals`, deleting scan's hand-written `--collector` refusal
+    - Candidate B3 -- `_cmd_signals` stops reading its own parser's attributes through `getattr(args, X, default)`
+    winner: B1
+    ship: pending (not yet decided)
   iter-619
     lenses: hardening/DX, integration-and-adoption
     - Candidate A1 -- `dispatch` from another cwd runs ACT against a NON-EXISTENT workspace and reports `done`, because the slate records `workspace_root` as typed (relative)
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- CI + `make demo` give `pla resume` its first executable consumer: a budget-exhausted run resumed FROM ANOTHER cwd must end `done`
     - Candidate B3 -- `pla run --from-snapshot FILE`: the one-shot pipeline replays recorded perception the way `scan` already can
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 1918150
   iter-618
     lenses: new-capability, hardening/DX
     - Candidate A1 -- `pla watch --baseline FILE`: every tick hides the signals already recorded in a saved snapshot, so the long-lived monitor reports only what is NEW
@@ -3309,4 +3319,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-328 scouted iterations
+329 scouted iterations
