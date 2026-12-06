@@ -978,7 +978,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=_nonempty_path,
         help=(
             "Path to a slate JSON from `scan` (default <state_dir>/slate.json, the "
-            "file `scan`/`run` write; the resolved default is echoed on stderr)."
+            "file `scan`/`run` write; the resolved default is echoed on stderr). A "
+            "`watch --out-dir` directory resolves to its newest slate-<NNN>.json."
         ),
     )
     p_dispatch.add_argument(
@@ -1444,7 +1445,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--slate",
         default=None,
         type=_nonempty_path,
-        help="Path to a slate JSON from `scan` (default <state_dir>/slate.json).",
+        help=(
+            "Path to a slate JSON from `scan` (default <state_dir>/slate.json). A "
+            "`watch --out-dir` directory resolves to its newest slate-<NNN>.json."
+        ),
     )
     p_explain.add_argument(
         "--goal-id",
@@ -1484,7 +1488,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--slate",
         required=True,
         type=_nonempty_path,
-        help="Path to a slate JSON from `scan`.",
+        help=(
+            "Path to a slate JSON from `scan`, or a `watch --out-dir` directory "
+            "(resolves to its newest slate-<NNN>.json)."
+        ),
     )
     p_verify.add_argument(
         "--snapshot",
@@ -2966,6 +2973,44 @@ def _stream_slates(stream_dir: Path) -> list[Path]:
         indexed.append((index, entry.name, entry))
     indexed.sort(key=lambda row: (row[0], row[1]))
     return [row[2] for row in indexed]
+
+
+def _resolve_slate_arg(slate_path: Path, *, explicit: bool) -> Path | None:
+    """The slate FILE behind a ``--slate`` argument, or ``None`` after printing the refusal.
+
+    WHY one resolver for ``explain``/``verify``/``dispatch``: ``watch --out-dir`` writes
+    a stream DIRECTORY, and the verbs that inspect or approve its output used to refuse
+    it with a misleading ``slate file not found`` on a path that plainly exists. An
+    EXPLICIT directory now means "the newest tick in that stream", picked by the same
+    ``_stream_slates`` ordering ``diff --dir``/``trend --dir`` use (parsed integer index,
+    so ``slate-1000`` beats ``slate-999``). It never falls back to an older tick.
+
+    The resolved path is echoed on stderr -- the operator delegated the choice, so they
+    must see which file was acted on -- and never on stdout, which stays one parseable
+    ``--json`` document. It is joined from the argument as typed, not made absolute.
+    Only an explicit ``--slate`` is resolved this way: a DEFAULTED
+    ``<state_dir>/slate.json`` is a file contract, so its behaviour is unchanged. The
+    ``slate file not found`` line is byte-identical to the one each loader printed, and
+    an empty or non-stream directory is refused with that same prefix plus the shape.
+    """
+    if explicit and slate_path.is_dir():
+        slates = _stream_slates(slate_path)
+        if not slates:
+            # Still a `slate file not found` line: no slate FILE could be picked, and
+            # the shape is built from the `_STREAM_SLATE_*` constants so this message
+            # can never drift from the convention the writer uses.
+            print(
+                f"error: slate file not found: {slate_path} is a directory with no "
+                f"stream slate ({_STREAM_SLATE_PREFIX}<NNN>{_STREAM_SLATE_SUFFIX})",
+                file=sys.stderr,
+            )
+            return None
+        print(f"resolved newest slate: {slates[-1]}", file=sys.stderr)
+        return slates[-1]
+    if not slate_path.is_file():
+        print(f"error: slate file not found: {slate_path}", file=sys.stderr)
+        return None
+    return slate_path
 
 
 def _stream_dir_producer_hint(stream_dir: Path) -> str:
@@ -6193,12 +6238,13 @@ def _cmd_dispatch(args: argparse.Namespace) -> int:
         print("error: dispatch needs exactly one of --goal-id or --title", file=sys.stderr)
         return 2
 
-    slate_path = (
-        Path(args.slate) if args.slate else _settings(args).state_dir / _SLATE_NAME
+    resolved = _resolve_slate_arg(
+        Path(args.slate) if args.slate else _settings(args).state_dir / _SLATE_NAME,
+        explicit=bool(args.slate),
     )
-    if not slate_path.is_file():
-        print(f"error: slate file not found: {slate_path}", file=sys.stderr)
+    if resolved is None:
         return 2
+    slate_path = resolved
     if not args.slate:
         print(f"dispatching from slate: {slate_path}", file=sys.stderr)
 
@@ -6844,12 +6890,13 @@ def _cmd_explain(args: argparse.Namespace) -> int:
     missing file hits the same exit-2 guard naming the RESOLVED path, so an absent
     default reads as legibly as an absent explicit ``--slate``.
     """
-    slate_path = (
-        Path(args.slate) if args.slate else _settings(args).state_dir / _SLATE_NAME
+    resolved = _resolve_slate_arg(
+        Path(args.slate) if args.slate else _settings(args).state_dir / _SLATE_NAME,
+        explicit=bool(args.slate),
     )
-    if not slate_path.is_file():
-        print(f"error: slate file not found: {slate_path}", file=sys.stderr)
+    if resolved is None:
         return 2
+    slate_path = resolved
 
     slate = _load_slate(slate_path)
 
@@ -7116,10 +7163,10 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     ``ValueError`` that the ``main()`` boundary maps to ``1``. ``--json`` is applied
     after every guard, so it selects a rendering only.
     """
-    slate_path = Path(args.slate)
-    if not slate_path.is_file():
-        print(f"error: slate file not found: {slate_path}", file=sys.stderr)
+    resolved = _resolve_slate_arg(Path(args.slate), explicit=True)
+    if resolved is None:
         return 2
+    slate_path = resolved
     # The snapshot is validated through the SAME `_load_signal_baseline` ladder
     # `signals --baseline` uses, with `label="snapshot"` naming the flag the operator
     # typed. That is not just less code: it structurally guarantees one

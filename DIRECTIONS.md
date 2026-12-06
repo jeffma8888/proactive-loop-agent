@@ -1,6 +1,26 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-626
+    lenses: integration-and-adoption (HEAD 02b56d0), simplification-and-deletion (HEAD 02b56d0)
+    - Candidate A1 -- `dispatch` / `explain` / `verify --slate DIR` resolve a `watch --out-dir` stream dir to its newest `slate-<NNN>.json`
+    - Candidate A2 -- CI + `make check` give `watch` and `trend` their first executable consumer
+    - Candidate A3 -- a `run` / `dispatch` that ends `budget_exhausted` prints one paste-ready `hint: pla resume ...` line on stderr
+    - Candidate B1 -- one `text_source.read_capped(full, *, max_bytes, strict)` replaces the stat + size-cap + S_ISREG + read block iter 624 pasted into three collectors
+    - Candidate B2 -- one `_resolve_slate_input(args, value)` for the 5 copies of "default to `<state_dir>/slate.json`, else `slate file not found` exit 2"
+    - Candidate B3 -- the bounded readers' "tool-blamed empty path, then `_reject_unsafe`" prologue becomes one `_checked_path(args, tool=...)`, deleting 4 copies
+    winner: A1
+    ship: pending (not yet decided)
+  iter-625
+    lenses: hardening/DX (HEAD 02b56d0), integration-and-adoption (HEAD 02b56d0)
+    - Candidate A1 -- perception follows FILE symlinks that escape the workspace, so outside content becomes signals and goals
+    - Candidate A2 -- `--workspace .` renders nameless signal summaries (`Commit in : first commit`, `Untracked file in : link.py`)
+    - Candidate A3 -- a malformed `PLA_MAX_*` budget env var bricks read-only verbs that never spend a budget
+    - Candidate B1 -- `pla signals --github`: print each reported signal as a GitHub Actions `::warning file=<path>,line=<n>::<kind>: <summary>` workflow command
+    - Candidate B2 -- `dispatch` / `explain` / `verify --slate DIR` accept a `watch --out-dir` stream dir and resolve its newest `slate-<NNN>.json`
+    - Candidate B3 -- `--from-snapshot -` reads the recorded perception document from stdin (`signals` and `scan`)
+    winner: B2
+    ship: unknown
   iter-624
     lenses: new-capability, hardening/DX
     - Candidate A1 -- `working_tree` perceives a branch that is BEHIND its upstream, or whose upstream is `[gone]`
@@ -10,7 +30,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- perception reads through file symlinks that escape the workspace, so outside content becomes signals and goals
     - Candidate B3 -- `--workspace .` renders nameless signals (`Commit in : first commit`, `Detached HEAD in `) because `Path(".").name == ""`
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 02b56d0
   iter-623
     lenses: narrative-and-docs, new-capability
     - Candidate A1 -- OPERATOR PIN 2026-12-03: un-host the hosted oracles into their own collected items and bump both intro '6,100+' to '6,200+'
@@ -3358,4 +3378,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-333 scouted iterations
+335 scouted iterations
