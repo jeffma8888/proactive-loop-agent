@@ -25,6 +25,13 @@ from proactive_loop.models import ensure_dir
 # context window.
 _SEARCH_MAX_HITS = 50
 
+# Cap on the chars of ONE hit's line text rendered by search_files. WHY: the
+# 50-hit cap bounds the hit COUNT, not bytes -- one hit on a 1.2 MB minified
+# line made a 1.2 MB observation, rewritten into checkpoint.json on every save
+# while CHECK forwards only 4,000 chars. A hit is a pointer; read_lines pages
+# the context, so a 200-char window around the first match loses nothing.
+_SEARCH_MAX_LINE_CHARS = 200
+
 # Cap on lines EMITTED by diff_files: a diff is an aggregate observation over
 # TWO files, so -- like search_files' hit stream (_SEARCH_MAX_HITS), NOT like
 # head_file/tail_file's caller-chosen window of ONE file -- it is bounded by a
@@ -66,6 +73,26 @@ _TOOL_NAMES: tuple[str, ...] = (
     "replace_in_file",
     "read_lines",
 )
+
+
+def _clip_hit_line(line: str, query: str) -> str:
+    """Clip one search_files hit to ``_SEARCH_MAX_LINE_CHARS``, keeping the match visible.
+
+    WHY a centred window rather than a plain prefix: the match can sit at
+    column 150,000 of a minified bundle, and a prefix would hide the very text
+    that made the line a hit. Short lines pass through byte-identical, and the
+    ``...`` markers tell the model which sides were cut. The start is clamped
+    into ``[0, len(line) - cap]``, so a match near either end still yields a
+    full-width window, and so does a ``.lower()`` that changes string length.
+    """
+    cap = _SEARCH_MAX_LINE_CHARS
+    if len(line) <= cap:
+        return line
+    match = line.lower().find(query.lower())
+    start = max(0, min(match - max(0, (cap - len(query)) // 2), len(line) - cap))
+    head = "..." if start > 0 else ""
+    tail = "..." if start + cap < len(line) else ""
+    return f"{head}{line[start:start + cap]}{tail}"
 
 
 class ToolRegistry:
@@ -666,7 +693,10 @@ class ToolRegistry:
         # then line number ascending), byte-stable across repeat calls.
         hits.sort(key=lambda h: (h[0], h[1]))
         truncated = len(hits) > _SEARCH_MAX_HITS
-        lines = [f"{rel}:{lineno}: {line}" for rel, lineno, line in hits[:_SEARCH_MAX_HITS]]
+        lines = [
+            f"{rel}:{lineno}: {_clip_hit_line(line, query)}"
+            for rel, lineno, line in hits[:_SEARCH_MAX_HITS]
+        ]
         if truncated:
             lines.append(f"... (truncated at {_SEARCH_MAX_HITS} matches)")
         return "\n".join(lines)

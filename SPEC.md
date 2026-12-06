@@ -529,7 +529,7 @@ class ToolRegistry:
   artifacts_dir, read-only; `list_files(path=".")`; `search_files(query, path=".")` →
   case-insensitive substring grep over `workspace_root` first (then `artifacts_dir`),
   recursive, read-only, deterministic order (relpath asc, then line no.), bounded to 50
-  hits (additive tool added in iter-13 — existing tool contracts unchanged, so **no
+  hits, 200 chars each (additive tool added in iter-13 — existing tool contracts unchanged, so **no
   version bump**, mirroring iter-08's additive `RunState.retries`);
   `find_files(pattern, path=".")` → recursive basename **glob** file discovery over
   `workspace_root` first (then `artifacts_dir`), matching each file's final path

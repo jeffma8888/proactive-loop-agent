@@ -472,6 +472,16 @@ verbatim, block-quoted so neither `tests/test_roadmap_ledger_conservation.py` no
 > - #318 `check_runs_summary.py` grades `runs --summary --json` (foundry iter 327)
 > - #375 `trace`/`resume --run-dir <file>`: not a directory (foundry iter 327)
 > - #259 `filterwarnings = ["error"]`: warnings red the build (foundry iter 259)
+> - #245 pla policy --check-goal gates a named goal; no slate/LLM/workspace (foundry iter 240)
+> - #246 run --json lists deferred AUTO_DISPATCH goals as a seventh key (foundry iter 242)
+> - #249 run --exclude-path GLOB narrows autonomous perception by path (foundry iter 249)
+> - #231 `SPEC.md` §2 layout fence names every tracked top-level entry and `Makefile` recipe (foundry iter 292)
+> - #280 Scripted provider sans script: `hint:` names the bundled script (foundry iter 299)
+> - #285 The lone worktree-keyed `src/` ban retires; a corpus ratchet keeps it out (foundry iter 304)
+> - #288 `resume` notes on spent L1 bounds + hint on missing provider config (foundry iter 308)
+> - #299 syntax_error trusts a valid PEP 552 pyc header, skips compile(): -106 of 666 ms, -16% not -55% (foundry iter 323)
+> - #351 `dispatch --title TITLE` picks a slate goal by normalized title (foundry iter 327)
+> - #367 `runs --help`: every filter names the flags it composes with (foundry iter 327)
 
 ## Row #287 trimmed to stub in ROADMAP.md (foundry iter 327)
 

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-627
+    lenses: simplification-and-deletion (HEAD ecd336f), performance-and-throughput (HEAD ecd336f, .venv 3.12.7)
+    - Candidate A1 -- one `text_source.read_capped(full, *, max_bytes, strict)` replaces the stat + size-cap + S_ISREG + read block pasted into todos, merge_conflict and broken_link (re-proposal of 626 B1, re-measured)
+    - Candidate A2 -- one `_memo_stats(memo, counts)` / `_clear_memo(memo, counts)` pair in collectors/base.py replaces the hand-copied clear + stats bodies of the four digest memos (the half that iter 614 left undone)
+    - Candidate A3 -- `diff --old/--new` routes through iter 626's `_resolve_slate_arg(path, explicit=False)`, deleting the last two pasted `slate file not found` guards
+    - Candidate B1 -- `read_file` (and caller-unbounded `head_file`/`tail_file`/`read_lines`) return at most a fixed char budget plus a paging trailer, so one large-file read stops being rewritten into every later checkpoint save
+    - Candidate B2 -- `search_files` caps each hit's LINE text (e.g. 200 chars, like the PLAN transcript), so "bounded to 50 hits" also bounds the observation's bytes
+    - Candidate B3 -- `RunState.to_json` writes compact JSON instead of `indent=2`, cutting every checkpoint save by ~18%
+    winner: B2
+    ship: pending (not yet decided)
   iter-626
     lenses: integration-and-adoption (HEAD 02b56d0), simplification-and-deletion (HEAD 02b56d0)
     - Candidate A1 -- `dispatch` / `explain` / `verify --slate DIR` resolve a `watch --out-dir` stream dir to its newest `slate-<NNN>.json`
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- one `_resolve_slate_input(args, value)` for the 5 copies of "default to `<state_dir>/slate.json`, else `slate file not found` exit 2"
     - Candidate B3 -- the bounded readers' "tool-blamed empty path, then `_reject_unsafe`" prologue becomes one `_checked_path(args, tool=...)`, deleting 4 copies
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED ecd336f
   iter-625
     lenses: hardening/DX (HEAD 02b56d0), integration-and-adoption (HEAD 02b56d0)
     - Candidate A1 -- perception follows FILE symlinks that escape the workspace, so outside content becomes signals and goals
@@ -3378,4 +3388,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-335 scouted iterations
+336 scouted iterations
