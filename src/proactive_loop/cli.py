@@ -7072,7 +7072,11 @@ def _verify_json_payload(
 
     ``slate``/``snapshot`` echo the RAW argument strings, the ``diff --json``
     precedent -- a re-stringified ``Path`` would drop a leading ``./`` and the
-    document has to say which files were read. Each goal object carries exactly four
+    document has to say which files were read. The one exception is a ``--slate``
+    stream DIRECTORY: the caller passes the tick it resolved to (the path on the
+    ``resolved newest slate:`` line), because the directory alone stops naming the
+    file once the stream grows, and an archived document must say which tick was
+    verified. Each goal object carries exactly four
     keys; both source arrays are ``[]`` when empty rather than omitted, so a consumer
     never has to distinguish "absent" from "none".
     """
@@ -7169,6 +7173,11 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     if resolved is None:
         return 2
     slate_path = resolved
+    # The resolver only substitutes a path for a stream DIRECTORY; a FILE argument
+    # comes back equal to what was typed, so it keeps its raw echo (leading `./`
+    # included). Comparing paths, not re-stat()ing the argument, cannot disagree with
+    # the choice the resolver already made.
+    slate_echo = args.slate if resolved == Path(args.slate) else str(resolved)
     # The snapshot is validated through the SAME `_load_signal_baseline` ladder
     # `signals --baseline` uses, with `label="snapshot"` naming the flag the operator
     # typed. That is not just less code: it structurally guarantees one
@@ -7186,7 +7195,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     # No truncation note in --json: both guards above already ran.
     _emit(
         as_json=args.json,
-        payload=lambda: _verify_json_payload(args.slate, args.snapshot, rows),
+        payload=lambda: _verify_json_payload(slate_echo, args.snapshot, rows),
         human=lambda: _render_verify(rows),
     )
     # THE GATE, LAST AND AFTER STDOUT ON PURPOSE. Every earlier return -- both exit-2

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-629
+    lenses: unknown
+    - Candidate A1 -- OPERATOR PIN: `verify --slate DIR --json` puts the resolved slate file in its `slate` key, not the directory the user typed
+    - Candidate A2 -- `pla tools` and the README tool table hide the output caps on `search_files`/`find_files` (50 hits, 200 chars per hit line since iter 627)
+    - Candidate A3 -- README's "L2 perception surface" never says what perception skips: non-regular files (since iter 624) and reads over 5,000,000 bytes (re-proposal of iter 628 B3)
+    - Candidate B1 -- OPERATOR PIN: `verify --slate DIR --json` puts the resolved slate file in its `slate` key
+    - Candidate B2 -- `pla watch --keep N`: the long-lived monitor keeps only its newest N stream slates
+    - Candidate B3 -- `pla watch --out-dir` also records each tick's perception (`snapshot-<NNN>.json`), so a stream tick can be verified against what it actually saw
+    winner: A1
+    ship: pending (not yet decided)
   iter-628
     lenses: performance-and-throughput (HEAD 6f77b9b, .venv 3.12.7), narrative-and-docs (HEAD 6f77b9b, .venv 3.12.7)
     - Candidate A1 -- git_activity and working_tree fan their per-child-repo git calls out concurrently, so a multi-repo workspace stops paying 2 x N serial spawns per scan
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `pla --help`'s exit-2 text now states something false: "a --slate ... that is missing or not a regular file" exits 2, but `explain --slate <stream dir>` exits 0
     - Candidate B3 -- README's "L2 perception surface" never says what perception deliberately does NOT read (non-regular files since 624, files over 5,000,000 bytes)
     winner: B2
-    ship: pending (not yet decided)
+    ship: PUSHED 2567779
   iter-627
     lenses: simplification-and-deletion (HEAD ecd336f), performance-and-throughput (HEAD ecd336f, .venv 3.12.7)
     - Candidate A1 -- one `text_source.read_capped(full, *, max_bytes, strict)` replaces the stat + size-cap + S_ISREG + read block pasted into todos, merge_conflict and broken_link (re-proposal of 626 B1, re-measured)
@@ -3398,4 +3408,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-337 scouted iterations
+338 scouted iterations
