@@ -37,7 +37,9 @@ ARCHIVE = REPO / "ROADMAP_ARCHIVE.md"
 # pre-change tree and on the changed tree alike: the published 0..5 block must not move.
 # Re-keyed in foundry iter 618, whose code-2 meaning gained the `resume` clause for a
 # recorded workspace that is no longer a directory (the code SET is unchanged).
-EXIT_BLOCK_SHA256 = "8d2ad3d6cf1e2bd3948137afac4891b44caf00d92904590cd72fc5c06c366c04"
+# Re-keyed in foundry iter 628, whose code-2 meaning now names the `--slate DIR`
+# watch-stream form shipped in iter 626 (the code SET is unchanged).
+EXIT_BLOCK_SHA256 = "f0dfd0c12d2d8f67ec7d930145f6f719ce03ea7fefb0e023157c6d5a57176a4e"
 ROW_PREFIX = "- #391 "
 
 

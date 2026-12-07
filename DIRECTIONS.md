@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-628
+    lenses: performance-and-throughput (HEAD 6f77b9b, .venv 3.12.7), narrative-and-docs (HEAD 6f77b9b, .venv 3.12.7)
+    - Candidate A1 -- git_activity and working_tree fan their per-child-repo git calls out concurrently, so a multi-repo workspace stops paying 2 x N serial spawns per scan
+    - Candidate A2 -- git_activity memoizes `git log` per child repo across watch ticks, keyed on the repo's resolved HEAD sha read with pathlib
+    - Candidate A3 -- `search_files` skips the double `resolve()` sandbox check for non-symlink entries and pre-filters each file with one whole-text `lower()` before the per-line loop
+    - Candidate B1 -- README and SPEC still say `--slate FILE` for dispatch/explain/verify, so iter 626's shipped stream-dir form is invisible outside `--help`
+    - Candidate B2 -- `pla --help`'s exit-2 text now states something false: "a --slate ... that is missing or not a regular file" exits 2, but `explain --slate <stream dir>` exits 0
+    - Candidate B3 -- README's "L2 perception surface" never says what perception deliberately does NOT read (non-regular files since 624, files over 5,000,000 bytes)
+    winner: B2
+    ship: pending (not yet decided)
   iter-627
     lenses: simplification-and-deletion (HEAD ecd336f), performance-and-throughput (HEAD ecd336f, .venv 3.12.7)
     - Candidate A1 -- one `text_source.read_capped(full, *, max_bytes, strict)` replaces the stat + size-cap + S_ISREG + read block pasted into todos, merge_conflict and broken_link (re-proposal of 626 B1, re-measured)
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `search_files` caps each hit's LINE text (e.g. 200 chars, like the PLAN transcript), so "bounded to 50 hits" also bounds the observation's bytes
     - Candidate B3 -- `RunState.to_json` writes compact JSON instead of `indent=2`, cutting every checkpoint save by ~18%
     winner: B2
-    ship: pending (not yet decided)
+    ship: PUSHED 6f77b9b
   iter-626
     lenses: integration-and-adoption (HEAD 02b56d0), simplification-and-deletion (HEAD 02b56d0)
     - Candidate A1 -- `dispatch` / `explain` / `verify --slate DIR` resolve a `watch --out-dir` stream dir to its newest `slate-<NNN>.json`
@@ -3388,4 +3398,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-336 scouted iterations
+337 scouted iterations

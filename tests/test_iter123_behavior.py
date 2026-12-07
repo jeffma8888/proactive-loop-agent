@@ -558,6 +558,19 @@ def _doc_and_help_literal_ids() -> set[int]:
         }:
             if isinstance(node.value, ast.Constant):
                 allowed.add(id(node.value))
+        # `_EXIT_CODES` is the source of the `pla --help` "exit codes:" EPILOG (its
+        # only reader is the epilog renderer) and must stay one `ast.literal_eval`-able
+        # literal (test_iter229 b09), so its meanings are help text too. Foundry iter
+        # 628's code-2 meaning names the `--slate DIR` stream shape `slate-<NNN>.json`.
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "_EXIT_CODES"
+            and node.value is not None
+        ):
+            for sub in ast.walk(node.value):
+                if isinstance(sub, ast.Constant) and isinstance(sub.value, str):
+                    allowed.add(id(sub))
     return allowed
 
 

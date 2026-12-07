@@ -645,8 +645,10 @@ _EXIT_CODES: tuple[tuple[int, str], ...] = (
     (
         2,
         "nothing to act on, or the invocation was wrong -- a path you passed "
-        "does not exist or is the wrong kind of path (a --slate or --baseline "
-        "that is missing or not a regular file, an --out that is a "
+        "does not exist or is the wrong kind of path (a --slate that is neither "
+        "a regular file nor a directory holding a watch --out-dir "
+        "slate-<NNN>.json, a --baseline that is missing or not a regular file, "
+        "an --out that is a "
         "directory, a --state-dir or --out-dir that is not a directory, a run "
         "--decline file that cannot be read), a malformed --baseline or "
         "--snapshot document (not valid JSON or not one JSON object), a "
