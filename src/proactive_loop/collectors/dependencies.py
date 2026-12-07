@@ -23,7 +23,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from proactive_loop.collectors import dir_source
-from proactive_loop.collectors.base import BaseCollector, is_regular_file
+from proactive_loop.collectors.base import (
+    BaseCollector,
+    is_regular_file,
+    resolves_within,
+)
 from proactive_loop.models import ContextSignal
 
 # The three manifest filenames we recognise. Deliberately narrow (spec Out of
@@ -71,6 +75,11 @@ class DependencyCollector(BaseCollector):
                 if fname not in _MANIFEST_NAMES:
                     continue
                 full = Path(dirpath) / fname
+                # A manifest linked in from outside the workspace is not this
+                # project's stack: skip it SILENTLY, exactly as if it were absent,
+                # rather than absorbing it as a broken manifest below.
+                if not resolves_within(full, root):
+                    continue
                 rel = self._relative(root, full)
                 # Per-manifest guard: one broken manifest is skipped without
                 # aborting the walk; its siblings still emit (spec Behavior 7).

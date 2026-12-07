@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-630
+    lenses: new-capability (HEAD 922d136, .venv 3.12.7), hardening/DX (HEAD 922d136, .venv 3.12.7)
+    - Candidate A1 -- `working_tree` perceives a branch that is BEHIND its upstream, or whose upstream is `[gone]`
+    - Candidate A2 -- `pla watch --keep N`: the long-lived monitor keeps only its newest N stream slates
+    - Candidate A3 -- `secret_file` tells a COMMITTED or unignored secret apart from one git already ignores
+    - Candidate B1 -- perception follows FILE symlinks that escape the workspace, so outside content becomes signals and goals
+    - Candidate B2 -- a malformed `PLA_MAX_ITERATIONS` env var bricks read-only verbs (`runs`, `scan`) that never spend a budget
+    - Candidate B3 -- `--workspace .` renders a nameless `git_activity` summary (`Commit in : first`) while `working_tree` in the SAME run names the repo
+    winner: B1
+    ship: pending (not yet decided)
   iter-629
     lenses: unknown
     - Candidate A1 -- OPERATOR PIN: `verify --slate DIR --json` puts the resolved slate file in its `slate` key, not the directory the user typed
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `pla watch --keep N`: the long-lived monitor keeps only its newest N stream slates
     - Candidate B3 -- `pla watch --out-dir` also records each tick's perception (`snapshot-<NNN>.json`), so a stream tick can be verified against what it actually saw
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 922d136
   iter-628
     lenses: performance-and-throughput (HEAD 6f77b9b, .venv 3.12.7), narrative-and-docs (HEAD 6f77b9b, .venv 3.12.7)
     - Candidate A1 -- git_activity and working_tree fan their per-child-repo git calls out concurrently, so a multi-repo workspace stops paying 2 x N serial spawns per scan
@@ -3408,4 +3418,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-338 scouted iterations
+339 scouted iterations

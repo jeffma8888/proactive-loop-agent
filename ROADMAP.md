@@ -249,3 +249,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #411 search_files caps hit lines at 200 chars (foundry iter 327)
 - #412 --help exit-2 + README rows document --slate DIR (foundry iter 327)
 - #413 verify --json: slate names resolved tick (foundry iter 327)
+- #414 Content reads skip escaping file symlinks (foundry iter 327)

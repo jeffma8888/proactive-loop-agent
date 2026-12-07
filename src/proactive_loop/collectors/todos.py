@@ -31,7 +31,11 @@ from pathlib import Path
 from stat import S_ISREG
 from typing import Final
 
-from proactive_loop.collectors.base import BaseCollector, _remember_fifo
+from proactive_loop.collectors.base import (
+    BaseCollector,
+    _remember_fifo,
+    resolves_within,
+)
 # Only the FILE-level rule is imported. The DIRECTORY prune this module used to
 # restate is now inherited: ``dir_source`` applies it during the one shared
 # traversal, so a converted collector stops needing the rule at all. That is
@@ -440,7 +444,13 @@ class TodoCollector(BaseCollector):
                     st = full.stat()
                     # A FIFO / device reports st_size 0, so the size cap alone
                     # would let open() block forever: skip non-regular files.
-                    if st.st_size > self.max_read_bytes or not S_ISREG(st.st_mode):
+                    # An escaping symlink is skipped the same way: perception never
+                    # reads outside the workspace the ACT sandbox confines to.
+                    if (
+                        st.st_size > self.max_read_bytes
+                        or not S_ISREG(st.st_mode)
+                        or not resolves_within(full, root)
+                    ):
                         continue
                     # Shared per-scan decode: inside ``cli._collect``'s scope the
                     # first content collector to reach this path pays the read and

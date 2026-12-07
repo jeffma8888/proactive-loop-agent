@@ -119,6 +119,8 @@ One scan pays for each piece of filesystem work ONCE, not once per collector. Th
 
 Five per-file collector memos deliberately persist across scans, so a warm `pla watch` tick skips work it already did on an unchanged file. `TODO_MEMO_MAX_ENTRIES` (`todos`), `MERGE_CONFLICT_MEMO_MAX_ENTRIES` (`merge_conflict`), `PARSE_MEMO_MAX_ENTRIES` (`syntax_error` parse verdicts) and `BROKEN_LINK_MEMO_MAX_ENTRIES` (`broken_link`) key on a 128-bit truncated sha256 digest of the decoded text each scan already read, and `PYC_VOUCH_MEMO_MAX_ENTRIES` (`syntax_error`) keys on the source's `(path, st_mtime_ns, st_size, st_ino)` stat tuple once a matching pyc has vouched for it. Each memo is capped at 4096 entries, oldest evicted first, so an eviction costs speed, never correctness. For the four digest-keyed memos an edited file also misses by construction, because different text is a different digest. The stat-keyed pyc memo cannot promise that: it inherits `import`'s own stale-pyc blind spot, so a same-size edit that leaves the source's `st_mtime_ns` and inode unchanged is still served the earlier vouch until one of them changes -- the same trust class `import` itself places in that pyc.
 
+The content collectors (`todos`, `merge_conflict`, `broken_link`, `syntax_error`, `notes` and `dependencies`) never read through a file symlink that resolves outside the scanned workspace: such a link is skipped silently, like a FIFO, so perception honors the same workspace boundary the ACT sandbox enforces.
+
 ### ACT sandbox tool allowlist
 
 Every ACT step resolves the model's requested tool against this closed

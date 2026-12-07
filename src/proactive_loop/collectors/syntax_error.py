@@ -108,7 +108,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from stat import S_ISREG
 
-from proactive_loop.collectors.base import BaseCollector, _remember_fifo
+from proactive_loop.collectors.base import (
+    BaseCollector,
+    _remember_fifo,
+    resolves_within,
+)
 # Only the FILE-level rule is imported now. The DIRECTORY prune moved to
 # dir_source, which applies it during the one shared traversal, so a broken file
 # buried in node_modules/.venv/a hidden dir is still invisible here without this
@@ -523,7 +527,13 @@ class SyntaxErrorCollector(BaseCollector):
             st = full.stat()
             # A FIFO / device reports st_size 0, so the size cap alone would
             # let open() block forever: a non-regular file is skipped too.
-            if st.st_size > self.max_read_bytes or not S_ISREG(st.st_mode):
+            # An escaping symlink is skipped the same way: perception never
+            # reads outside the workspace the ACT sandbox confines to.
+            if (
+                st.st_size > self.max_read_bytes
+                or not S_ISREG(st.st_mode)
+                or not resolves_within(full, root)
+            ):
                 return None
             # The interpreter's own timestamp pyc, when its header matches this
             # very stat, is proof the source compiled clean -- so the read,

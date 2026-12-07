@@ -54,7 +54,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from stat import S_ISREG
 
-from proactive_loop.collectors.base import BaseCollector, _remember_fifo
+from proactive_loop.collectors.base import (
+    BaseCollector,
+    _remember_fifo,
+    resolves_within,
+)
 # Only the hidden-FILE test is still needed here. dir_source owns the package
 # dir-prune policy (noise dirs + hidden DIRS) and applies it during the shared
 # traversal, but it prunes DIRECTORIES and sorts filenames only -- it never
@@ -297,7 +301,13 @@ class MergeConflictCollector(BaseCollector):
                     st = full.stat()
                     # A FIFO / device reports st_size 0, so the size cap alone
                     # would let open() block forever: skip non-regular files.
-                    if st.st_size > self.max_read_bytes or not S_ISREG(st.st_mode):
+                    # An escaping symlink is skipped the same way: perception never
+                    # reads outside the workspace the ACT sandbox confines to.
+                    if (
+                        st.st_size > self.max_read_bytes
+                        or not S_ISREG(st.st_mode)
+                        or not resolves_within(full, root)
+                    ):
                         continue
                     # Shared per-scan decode (see text_source): ``strict=False``
                     # preserves this collector's errors="replace" policy, so a

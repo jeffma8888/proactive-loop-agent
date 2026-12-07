@@ -164,6 +164,41 @@ def is_regular_file(path: Path) -> bool:
         return False
 
 
+def resolves_within(path: Path, root: Path) -> bool:
+    """Return True only when *path*, symlinks fully resolved, lies under *root*.
+
+    WHY this exists: the ACT sandbox (``tools._within``) refuses any symlink that
+    escapes the workspace, but PERCEIVE used to read straight through one -- a single
+    ``ln -s ~/elsewhere/plan.py link.py`` turned OUTSIDE text into signals, goal
+    titles and persisted slates, so the scout proposed work from a file the executor
+    would refuse to open. This is the perception half of that one boundary rule. It
+    is the sibling of ``is_regular_file``: both are asked at the same content-read
+    skip sites, and an escaping link takes the same silent skip as a FIFO.
+
+    Cost is the point of the shape. A path that is NOT itself a symlink and is
+    lexically under *root* answers True after ONE ``os.lstat`` (via
+    ``os.path.islink`` -- deliberately not ``Path.is_symlink``, which routes through
+    ``Path.stat`` and would spend the per-path stat budget) and never resolves
+    *root* at all. That fast path is sound for every caller because the walks that
+    feed them (``dir_source.walk``, ``os.walk``, the notes ``scandir``) never descend
+    a directory symlink, so only the leaf can redirect. Only an actual link pays the
+    full resolution of both sides, which is also what makes a symlinked *root*
+    spelling (``wslink -> ws``) compare correctly.
+
+    Nothing is cached: the answer is recomputed on every call, so a link re-pointed
+    between two scans of one ``pla watch`` process is judged by its CURRENT target
+    before any per-file memo can serve stale content. A dangling or looping link
+    (``OSError``, or ``RuntimeError`` on 3.12's loop detection) is False -- fail-open
+    means the path is skipped, never that the scan raises.
+    """
+    try:
+        if not os.path.islink(path) and path.is_relative_to(root):
+            return True
+        return path.resolve(strict=True).is_relative_to(root.resolve(strict=True))
+    except (OSError, RuntimeError):
+        return False
+
+
 @runtime_checkable
 class Collector(Protocol):
     """Protocol that every context collector must implement.
