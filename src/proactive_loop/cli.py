@@ -5438,7 +5438,7 @@ _TOOL_CATALOG: dict[str, tuple[str, str]] = {
     # create-update -- the write side
     "write_file": (_ACCESS_CREATE_UPDATE, "Create or overwrite a file under the artifacts dir."),
     "append_file": (_ACCESS_CREATE_UPDATE, "Extend a file under the artifacts dir, creating it if absent."),
-    "replace_in_file": (_ACCESS_CREATE_UPDATE, "Replace all occurrences of a literal substring in a file under the artifacts dir."),
+    "replace_in_file": (_ACCESS_CREATE_UPDATE, "Edit an existing file under the artifacts dir in place, replacing every occurrence of a literal substring."),
     # read-only -- the read/discovery side
     "read_file": (_ACCESS_READ_ONLY, "Return the whole contents of a file from the sandbox."),
     "head_file": (_ACCESS_READ_ONLY, "Return the first N lines of a file (a bounded top-of-file peek)."),

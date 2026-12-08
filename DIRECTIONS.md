@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-634
+    lenses: performance-and-throughput (HEAD 0f25d9b, .venv 3.12.7), narrative-and-docs (HEAD 0f25d9b, .venv 3.12.7)
+    - Candidate A1 -- todos and test_posture build relative paths by str slicing, and todos builds one only for a file that has items
+    - Candidate A2 -- git_activity and working_tree start their per-child-repo git children together, not one at a time (re-proposal of iter 628 A1, re-measured)
+    - Candidate A3 -- the `make check` / CI self-scan gate runs only the 4 collectors it arms, as its `--fail-over 9` sibling already does
+    - Candidate B1 -- README's ACT tool table disagrees with `pla tools` in 9 of 14 description cells, and 2 of them misstate the write boundary
+    - Candidate B2 -- README's perception section names "like a FIFO" and the large_file boundary, but never states the skip rules themselves (re-proposal of 628 B3 / 629 A3, with a new hook)
+    - Candidate B3 -- `pla tools` and the README never state the bounds search_files, find_files and diff_files enforce (re-proposal of 629 A2, which lost to an operator pin)
+    winner: B1
+    ship: pending (not yet decided)
   iter-633
     lenses: simplification-and-deletion (HEAD 8bfda87)
     - Candidate A1 -- one `admissible(st, full, root, max_bytes)` predicate in collectors/base.py replaces the 3-clause skip pasted at 4 content-read sites
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- the text_source scan cache computes each file's content digest once per scan, instead of todos, merge_conflict, syntax_error and broken_link each re-encoding and sha256-ing the same text
     - Candidate B3 -- `watch --reuse-unchanged` (opt-in): an idle tick whose signal set matches the previous tick's reuses that slate and spends 0 synthesis calls
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 0f25d9b
   iter-632
     lenses: unknown
     - Candidate A1 -- collectors honour the workspace's own `.gitignore`, so files git ignores stop showing up as signals and goals
@@ -3448,4 +3458,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-342 scouted iterations
+343 scouted iterations

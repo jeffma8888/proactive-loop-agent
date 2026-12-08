@@ -131,25 +131,25 @@ and each listed tool re-checks that its path stays inside the sandbox — writes
 are confined to the run's artifacts directory and the workspace is read-only.
 `pla tools` prints this same surface at runtime (`--json` for the
 machine-readable form), and a drift guard binds every row below to the CLI's
-tool catalog by name AND by access class, so the table cannot fall behind the
-code.
+tool catalog by name, by access class AND by description, so the table cannot
+fall behind the code.
 
 | tool | access | effect |
 |------|--------|--------|
-| `append_file` | `create-update` | Extend a file, creating it if it does not exist yet. |
-| `diff_files` | `read-only` | Compare two files and return a bounded unified diff. |
-| `find_files` | `read-only` | Find files by basename glob under a sandbox directory. |
+| `append_file` | `create-update` | Extend a file under the artifacts dir, creating it if absent. |
+| `diff_files` | `read-only` | Compare two files and return a bounded unified diff (read-only). |
+| `find_files` | `read-only` | Find files by basename glob across a sandbox directory. |
 | `head_file` | `read-only` | Return the first N lines of a file (a bounded top-of-file peek). |
 | `list_files` | `read-only` | List the entries of one directory in the sandbox. |
-| `move_file` | `move` | Atomically rename or relocate one file inside the sandbox. |
-| `read_file` | `read-only` | Return the whole contents of one file. |
-| `read_lines` | `read-only` | Return an inclusive 1-based line range (a bounded interior window). |
-| `remove_file` | `delete` | Remove one file from the sandbox. |
-| `replace_in_file` | `create-update` | Edit a file in place: substitute every literal occurrence of a substring in a file that must already exist. |
+| `move_file` | `move` | Atomically rename or relocate one file within the artifacts dir. |
+| `read_file` | `read-only` | Return the whole contents of a file from the sandbox. |
+| `read_lines` | `read-only` | Return an inclusive 1-based line range [start, end] of a file (a bounded interior window). |
+| `remove_file` | `delete` | Remove one file under the artifacts dir. |
+| `replace_in_file` | `create-update` | Edit an existing file under the artifacts dir in place, replacing every occurrence of a literal substring. |
 | `search_files` | `read-only` | Grep file contents for a substring across a sandbox directory. |
 | `stat_file` | `read-only` | Describe one path in a line: type, byte size, line count, extension. |
 | `tail_file` | `read-only` | Return the last N lines of a file (a bounded bottom-of-file peek). |
-| `write_file` | `create-update` | Create a file or overwrite an existing one whole. |
+| `write_file` | `create-update` | Create or overwrite a file under the artifacts dir. |
 
 ## Quickstart
 

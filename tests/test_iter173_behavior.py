@@ -132,18 +132,6 @@ def _one_json_object(stdout: str, label: str) -> dict:
     return payload
 
 
-_FLAG = re.compile(r"--[a-z][a-z0-9-]*")
-
-
-def _declared_flags(help_text: str) -> set[str]:
-    """Every long option a verb's ``--help`` mentions.
-
-    Enumerated rather than membership-tested so an ABSENCE claim is evidence
-    (here is the whole set, X is not in it) instead of a silent non-match.
-    """
-    return set(_FLAG.findall(help_text))
-
-
 _HEXID = re.compile(r"\b[0-9a-f]{12}\b")
 
 
@@ -501,20 +489,10 @@ def test_b08_no_checkpoint_exits_two_with_one_error_line_and_empty_stdout(
 
 
 # ===========================================================================
-# Behavior 9 -- `resume --help` lists --json; `pla --help` lists every live verb
+# Behavior 9 -- `pla --help` lists every live verb (`resume --help` declaring
+# --json is owned by tests/test_iter163_behavior.py::test_b08, retired here as a
+# message-only duplicate in foundry iter 634 to fund the iter-366 oracle).
 # ===========================================================================
-
-
-def test_b09_resume_help_declares_json(tmp_path: Path) -> None:
-    proc = _run("resume", "--help", cwd=tmp_path)
-    assert proc.returncode == 0, (
-        f"`resume --help` must exit 0; got {proc.returncode}\nstderr:\n{proc.stderr}"
-    )
-    flags = _declared_flags(proc.stdout)
-    assert "--json" in flags, (
-        "`resume` is the verb a supervising script re-invokes after a failure, so it "
-        f"must declare --json. It declares {sorted(flags)}"
-    )
 
 
 def test_b09_top_level_help_lists_every_live_verb(tmp_path: Path) -> None:
