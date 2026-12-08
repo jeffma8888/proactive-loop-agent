@@ -121,6 +121,8 @@ Five per-file collector memos deliberately persist across scans, so a warm `pla 
 
 The content collectors (`todos`, `merge_conflict`, `broken_link`, `syntax_error`, `notes` and `dependencies`) never read through a file symlink that resolves outside the scanned workspace: such a link is skipped silently, like a FIFO, so perception honors the same workspace boundary the ACT sandbox enforces.
 
+The human `pla signals` view prints each signal's `summary` and `path` with control characters (C0, DEL and C1, everything except TAB) shown as visible `\xNN` escapes, so a hostile TODO line, notes heading, commit subject or file name cannot retitle your terminal, clear the screen, write the clipboard via OSC 52, or split one signal across lines. The escaping is display-only: `--json` (and therefore `--baseline` identities and `--snapshot` documents) carries the raw strings.
+
 ### ACT sandbox tool allowlist
 
 Every ACT step resolves the model's requested tool against this closed

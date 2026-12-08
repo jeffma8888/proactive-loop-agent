@@ -4630,6 +4630,32 @@ def _select_signals(
     ]
 
 
+_CONTROL_ESCAPES: dict[int, str] = {
+    cp: f"\\x{cp:02x}"
+    for cp in (*range(0x00, 0x20), 0x7F, *range(0x80, 0xA0))
+    if cp != 0x09
+}
+
+
+def _printable(text: str) -> str:
+    """Return ``text`` with every C0/DEL/C1 control character shown as ``\\xNN``.
+
+    WHY: a signal's ``summary`` and ``path`` are UNTRUSTED workspace bytes (a TODO
+    line, a notes heading, a commit subject, a file name), and printing them raw
+    lets a repo drive the reader's terminal -- retitle the window (OSC 0), clear the
+    screen (CSI 2J), write the clipboard (OSC 52) or overwrite the line (``\\r``).
+    Every code point in U+0000-U+001F, U+007F and U+0080-U+009F except TAB becomes
+    ``\\x`` plus two lowercase hex digits, so ``\\n``/``\\r`` can never split one
+    signal across physical lines. TAB is kept because it is layout, not control.
+    Printable text (``é``, CJK, emoji) passes through untouched, so a clean
+    workspace renders byte-identically. Display-only by design: the ``--json``
+    document, ``--baseline`` identities and snapshots keep the RAW strings. The
+    output holds no control character, so the function is idempotent; backslashes
+    are NOT escaped (terminal safety is the goal, not a reversible encoding).
+    """
+    return text.translate(_CONTROL_ESCAPES)
+
+
 def _render_signals(
     snapshot: WorkspaceSnapshot,
     kind: str | None = None,
@@ -4659,9 +4685,12 @@ def _render_signals(
     ``(source, summary, path or "")``
     so two renders of the same snapshot are byte-identical. ``weight`` is shown as
     ``w<value:.2f>`` (the JSON view keeps it a raw number); a signal's ``path`` is
-    echoed verbatim after `` -> `` ONLY when present, so a path-less note carries
+    echoed after `` -> `` ONLY when present, so a path-less note carries
     no arrow. Header lines start with ``## `` and signal lines with two spaces, so
     the two are unambiguously distinguishable (a caller can count kinds by ``## ``).
+    ``summary`` and ``path`` pass through ``_printable`` (control characters shown
+    as ``\\xNN``) because they are untrusted workspace text; the sort key stays on
+    the RAW values, so escaping never changes the order.
     """
     selected = _select_signals(snapshot, kind, min_weight, exclude_paths, baseline)
     if not selected:
@@ -4674,9 +4703,9 @@ def _render_signals(
         section = grouped[group_kind]
         lines.append(f"## {group_kind} ({len(section)})")
         for signal in sorted(section, key=lambda s: (s.source, s.summary, s.path or "")):
-            line = f"  {signal.source}  w{signal.weight:.2f}  {signal.summary}"
+            line = f"  {signal.source}  w{signal.weight:.2f}  {_printable(signal.summary)}"
             if signal.path is not None:
-                line += f" -> {signal.path}"
+                line += f" -> {_printable(signal.path)}"
             lines.append(line)
     return "\n".join(lines)
 

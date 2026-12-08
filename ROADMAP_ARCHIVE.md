@@ -482,6 +482,12 @@ verbatim, block-quoted so neither `tests/test_roadmap_ledger_conservation.py` no
 > - #299 syntax_error trusts a valid PEP 552 pyc header, skips compile(): -106 of 666 ms, -16% not -55% (foundry iter 323)
 > - #351 `dispatch --title TITLE` picks a slate goal by normalized title (foundry iter 327)
 > - #367 `runs --help`: every filter names the flags it composes with (foundry iter 327)
+> - #263 `EXPECTED_ADDOPTS` defined once; duplicate-literal guard retires (foundry iter 266)
+> - #286 `addopts` gains `--dist worksteal`; its exact-value pins move with it (foundry iter 305)
+> - #290 `SPEC.md` §4.6 `Makefile` bullet names every target, two-sided (foundry iter 310)
+> - #296 `pyproject.toml` gains `[project.urls]`, `classifiers`, `keywords` (foundry iter 317)
+> - #298 `diff --fail-on-change` exits 5 on any goal change; 8 dups fund it (foundry iter 319)
+> - #344 `Field(allow_inf_nan=False)` replaces config.py's +inf validators (foundry iter 327)
 
 ## Row #287 trimmed to stub in ROADMAP.md (foundry iter 327)
 

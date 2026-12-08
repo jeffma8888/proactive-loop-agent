@@ -1,6 +1,26 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-632
+    lenses: unknown
+    - Candidate A1 -- collectors honour the workspace's own `.gitignore`, so files git ignores stop showing up as signals and goals
+    - Candidate A2 -- `pla signals --locations`: one `PATH[:LINE]: kind: summary` line per reported signal, with PATH openable from the caller's cwd, for editors' quickfix / compilation-mode / terminal click
+    - Candidate A3 -- `pla runs --fail-on-match`: exit 5 when the narrowed run listing is non-empty, so cron/CI can ask "did any run fail / exhaust its budget?" by exit code
+    - Candidate B1 -- one `base.admissible(st, full, root, max_bytes)` predicate replaces the 3-clause skip test iter 630 just pasted into todos, merge_conflict, broken_link and syntax_error
+    - Candidate B2 -- `_write_file` and `_append_file` share one `_put_artifact(args, *, mode, done)` body
+    - Candidate B3 -- the signals renderers take the already-selected list, so `_cmd_signals` runs `_select_signals` once instead of up to 3 times
+    winner: A1
+    ship: pending (not yet decided)
+  iter-631
+    lenses: hardening/DX
+    - Candidate A1 -- `pla signals` prints raw terminal control sequences taken from workspace content (ESC / OSC / BEL), so a repo file can drive the operator's terminal
+    - Candidate A2 -- `ContextSignal.summary` is unbounded: one minified line, long commit subject or long heading puts a 5-20 KB "one-line" summary into `signals`, `--snapshot`, `--baseline` and the slate's signal set
+    - Candidate A3 -- `--workspace .` (the spelling CI and `make check` use) renders an EMPTY repo label in three collectors in one run
+    - Candidate B1 -- `watch --out-dir` writes `snapshot-<NNN>.json` next to each tick's slate, so `verify --slate DIR` can be fed the evidence that tick actually saw
+    - Candidate B2 -- `watch --json` prints each tick as ONE compact line (JSON Lines), the shape a long-lived monitor's consumers read
+    - Candidate B3 -- `pla runs --fail-on-match`: exit 5 when the narrowed listing is non-empty, so cron/CI can ask "is any run failed / budget_exhausted?" by exit code
+    winner: A1
+    ship: unknown
   iter-630
     lenses: new-capability (HEAD 922d136, .venv 3.12.7), hardening/DX (HEAD 922d136, .venv 3.12.7)
     - Candidate A1 -- `working_tree` perceives a branch that is BEHIND its upstream, or whose upstream is `[gone]`
@@ -10,7 +30,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- a malformed `PLA_MAX_ITERATIONS` env var bricks read-only verbs (`runs`, `scan`) that never spend a budget
     - Candidate B3 -- `--workspace .` renders a nameless `git_activity` summary (`Commit in : first`) while `working_tree` in the SAME run names the repo
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 905cc5d
   iter-629
     lenses: unknown
     - Candidate A1 -- OPERATOR PIN: `verify --slate DIR --json` puts the resolved slate file in its `slate` key, not the directory the user typed
@@ -3418,4 +3438,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-339 scouted iterations
+341 scouted iterations
