@@ -226,9 +226,9 @@ class Collector(Protocol):
   and each direct child dir that has `.git`, children in ascending name order
   (`sorted`) so cross-repo signal order is deterministic; emits one
   `kind="working_tree"` signal per changed path (tracked or untracked; per-path
-  signals capped at `max_items`) plus at most one summary signal counting unpushed
-  local commits, read ONLY from that output's `## ` header (`@{u}..HEAD` against
-  the local remote-tracking ref, never a second spawn) — it NEVER runs
+  signals capped at `max_items`) plus one summary each for unpushed (`@{u}..HEAD`),
+  behind commits and a `[gone]` upstream, read ONLY from that output's `## `
+  header (local remote-tracking ref, never a second spawn) — it NEVER runs
   `git fetch`/`ls-remote` or any network op (section 5); never raises → `[]`.
   Reports facts only; the synthesizer judges.
 - `git_state.py: GitStateCollector(name="git_state", max_items=30)` —

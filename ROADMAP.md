@@ -253,3 +253,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #415 Human signals view escapes control chars (foundry iter 327)
 - #416 resolves_within fast path: str prefix (foundry iter 327)
 - #417 ACT tool table: README effect == pla tools (foundry iter 327)
+- #418 working_tree: behind + [gone] upstream signals (foundry iter 327)

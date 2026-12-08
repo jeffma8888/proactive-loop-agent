@@ -5550,7 +5550,7 @@ _COLLECTOR_CATALOG: dict[str, str] = {
     "syntax_error": "Python files that fail to parse (stdlib compile, parse-only).",
     "test_posture": "Top-level project directories that contain source files.",
     "todos": "TODO/FIXME/XXX comments and unchecked Markdown checkboxes.",
-    "working_tree": "Present-state git signals: dirty paths and unpushed commits.",
+    "working_tree": "Present-state git signals: dirty paths, unpushed commits, and upstream drift.",
 }
 
 

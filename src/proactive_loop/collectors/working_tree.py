@@ -21,8 +21,10 @@ upstream. WHY one command and not two: a scan pays a whole process start-up per
 git invocation per directory on EVERY tick (no cache can remove it, because the
 answer must be current), and ``--branch`` adds no measurable cost to a status
 walk the collector already performs, so the ahead count is free where a second
-process was not. Unpushed detection still reads the local remote-tracking ref
-ONLY -- it NEVER runs ``git fetch`` / ``git ls-remote`` or any network operation
+process was not. The same header also says how far the branch is BEHIND its
+upstream, or that the upstream ref is ``[gone]``; both are reported too, as of
+the user's last fetch. Unpushed/behind/gone detection reads the local
+remote-tracking ref ONLY -- it NEVER runs ``git fetch`` / ``git ls-remote`` or any network operation
 (SPEC section 5, the fully-offline non-negotiable).
 """
 
@@ -44,6 +46,11 @@ from proactive_loop.models import ContextSignal
 _WEIGHT_TRACKED = 0.9
 _WEIGHT_UNTRACKED = 0.5
 _WEIGHT_UNPUSHED = 0.8
+# Upstream drift ranks below unpushed work: a behind count is only as fresh as
+# the user's last fetch (the collector never fetches), and a vanished upstream is
+# housekeeping (delete or re-point the branch) rather than work at risk.
+_WEIGHT_BEHIND = 0.6
+_WEIGHT_UPSTREAM_GONE = 0.5
 
 # subprocess timeout (seconds); mirrors GitActivityCollector so a wedged git
 # call can never hang a scan.
@@ -56,6 +63,11 @@ _TIMEOUT = 10
 _BRANCH_HEADER_PREFIX = "## "
 _UPSTREAM_SEPARATOR = "..."
 _AHEAD_TOKEN = "ahead "
+_BEHIND_TOKEN = "behind "
+_GONE_DIVERGENCE = "gone"
+# An unborn branch tracking a remote that has no such branch yet (a clone of an
+# empty remote) also prints ``[gone]``; there is nothing actionable there.
+_UNBORN_PREFIX = "No commits yet on "
 
 
 def _run_git(
@@ -169,9 +181,57 @@ def _parse_branch_header_ahead(line: str) -> int | None:
     return None
 
 
+@dataclass(frozen=True)
+class _UpstreamDrift:
+    """Upstream facts in a ``--branch`` header besides the ahead count.
+
+    ``behind`` is the positive behind count, or None; ``gone`` is True when the
+    branch's remote-tracking ref no longer exists. Both are as of the user's
+    last fetch, because the collector never fetches.
+    """
+
+    behind: int | None = None
+    gone: bool = False
+
+
+_NO_DRIFT = _UpstreamDrift()
+
+
+def _parse_branch_header_drift(line: str) -> _UpstreamDrift:
+    """Behind count and ``[gone]`` flag carried by a ``--branch`` header line.
+
+    Same grammar guards as ``_parse_branch_header_ahead`` (``## `` prefix, a
+    ``branch...upstream`` pair before the bracket, a closing ``]``), so the two
+    parsers can never disagree about what counts as a divergence report. WHY a
+    separate helper rather than widening the ahead parser: ``_parse_ahead_count``
+    and ``_parse_branch_header_ahead`` are pinned by existing tests, and keeping
+    them untouched keeps the unpushed signal byte-identical. A zero, negative or
+    unparseable behind count degrades to None; ``[different]`` and an unborn
+    branch's ``[gone]`` (a clone of an empty remote) yield no drift at all.
+    """
+    if not line.startswith(_BRANCH_HEADER_PREFIX):
+        return _NO_DRIFT
+    body = line[len(_BRANCH_HEADER_PREFIX):]
+    refs, bracket, divergence = body.rpartition(" [")
+    if not bracket or not divergence.endswith("]"):
+        return _NO_DRIFT
+    if _UPSTREAM_SEPARATOR not in refs:
+        return _NO_DRIFT
+    inner = divergence[:-1]
+    if inner == _GONE_DIVERGENCE:
+        return _UpstreamDrift(gone=not refs.startswith(_UNBORN_PREFIX))
+    for token in inner.split(","):
+        stripped = token.strip()
+        if stripped.startswith(_BEHIND_TOKEN):
+            behind = _parse_ahead_count(stripped[len(_BEHIND_TOKEN):])
+            if behind is not None and behind > 0:
+                return _UpstreamDrift(behind=behind)
+    return _NO_DRIFT
+
+
 @dataclass
 class WorkingTreeCollector(BaseCollector):
-    """Emit present-state git signals: dirty paths + unpushed commits.
+    """Emit present-state git signals: dirty paths, unpushed commits, drift.
 
     Scans *root* and each direct child directory that contains a ``.git`` folder,
     mirroring GitActivityCollector so a workspace of sibling sub-projects is
@@ -180,10 +240,11 @@ class WorkingTreeCollector(BaseCollector):
 
     * one ``kind="working_tree"`` signal per changed path (tracked change or
       untracked file), capped at ``max_items`` per-path signals in total, and
-    * at most one summary signal naming how many local commits are unpushed
-      (ahead of the branch's upstream), which is independent of the per-path cap.
+    * at most one summary signal each for unpushed commits (ahead of the
+      branch's upstream), commits behind the upstream, and a ``[gone]``
+      upstream -- all independent of the per-path cap.
 
-    Both come from a SINGLE ``git status --porcelain --branch`` per directory, so
+    All of them come from a SINGLE ``git status --porcelain --branch`` per directory, so
     the number of git processes a scan starts is one per repo, not two.
 
     WHY a dataclass with defaults: mirrors the sibling collectors so
@@ -204,20 +265,24 @@ class WorkingTreeCollector(BaseCollector):
         seen: set[str] = set()
 
         for directory in self._dirs_to_scan(root):
-            dirty, ahead = self._dirty_path_signals(directory, seen)
+            dirty, ahead, drift = self._dirty_path_signals(directory, seen)
             path_signals.extend(dirty)
-            unpushed = self._unpushed_signal(directory, ahead)
-            if unpushed is not None:
-                summary_signals.append(unpushed)
+            for summary in (
+                self._unpushed_signal(directory, ahead),
+                self._behind_signal(directory, drift.behind),
+                self._gone_signal(directory, drift.gone),
+            ):
+                if summary is not None:
+                    summary_signals.append(summary)
 
         # Deterministic, value-first ordering: sort by descending weight then
         # summary so that if the per-path cap bites we keep the highest-value
         # signals (tracked changes ahead of untracked files) in a stable order.
         path_signals.sort(key=lambda s: (-s.weight, s.summary))
 
-        # The per-path cap applies ONLY to per-changed-path signals; the unpushed
-        # summary is a separate, always-included headline and does not count
-        # against it.
+        # The per-path cap applies ONLY to per-changed-path signals; the
+        # unpushed/behind/gone summaries are separate, always-included headlines
+        # and do not count against it.
         return path_signals[: self.max_items] + summary_signals
 
     @staticmethod
@@ -262,24 +327,27 @@ class WorkingTreeCollector(BaseCollector):
 
     def _dirty_path_signals(
         self, directory: Path, seen: set[str]
-    ) -> tuple[list[ContextSignal], int | None]:
-        """Signals per changed path, PLUS the ahead count, from one git spawn.
+    ) -> tuple[list[ContextSignal], int | None, _UpstreamDrift]:
+        """Signals per changed path, PLUS the header facts, from one git spawn.
 
-        Returns ``(path_signals, ahead)``. WHY the pair rather than two methods:
+        Returns ``(path_signals, ahead, drift)``. WHY the pair rather than two methods:
         ``git status --porcelain --branch`` answers both questions in one process,
         and splitting the result across two callers would mean either spawning
         twice again or caching git output across the scan (which the spec forbids).
         A non-zero return code (not a repo) or unavailable git degrades to
-        ``([], None)`` for this directory. Duplicate summaries (e.g. root and a
+        ``([], None, _NO_DRIFT)`` for this directory. Duplicate summaries (e.g. root and a
         nested repo both surfacing the same path) are collapsed via *seen*.
         ``ahead`` is ``None`` whenever the header reports no upstream to be ahead
         of, or a count that will not parse; see ``_parse_branch_header_ahead``.
+        ``drift`` carries the behind count and ``[gone]`` flag; see
+        ``_parse_branch_header_drift``.
         """
         result = _run_git(directory, ["status", "--porcelain", "--branch"])
         if result is None or result.returncode != 0:
-            return [], None
+            return [], None, _NO_DRIFT
 
         ahead: int | None = None
+        drift = _NO_DRIFT
         signals: list[ContextSignal] = []
         for line in result.stdout.splitlines():
             if line.startswith(_BRANCH_HEADER_PREFIX):
@@ -291,6 +359,7 @@ class WorkingTreeCollector(BaseCollector):
                 # for it, because a data line's first two bytes are always a
                 # status code, and git prints exactly one header, first.
                 ahead = _parse_branch_header_ahead(line)
+                drift = _parse_branch_header_drift(line)
                 continue
             classified = _classify_porcelain_line(line)
             if classified is None:
@@ -318,7 +387,7 @@ class WorkingTreeCollector(BaseCollector):
                     timestamp=None,
                 )
             )
-        return signals, ahead
+        return signals, ahead, drift
 
     def _unpushed_signal(
         self, directory: Path, ahead: int | None
@@ -343,5 +412,53 @@ class WorkingTreeCollector(BaseCollector):
             detail="local commits not yet pushed (@{u}..HEAD, local ref only, no network)",
             path=None,
             weight=_WEIGHT_UNPUSHED,
+            timestamp=None,
+        )
+
+    def _behind_signal(
+        self, directory: Path, behind: int | None
+    ) -> ContextSignal | None:
+        """Summary signal for *behind* upstream commits, or None when there is none.
+
+        The count is read from the local remote-tracking ref, so it is only as
+        fresh as the user's last ``git fetch`` -- the summary says so, because
+        the product never fetches (SPEC section 5). Like the unpushed summary,
+        it names only *directory*, never a branch or upstream name from git.
+        """
+        if behind is None:
+            return None
+        return ContextSignal(
+            source=self.name,
+            kind="working_tree",
+            summary=(
+                f"{behind} commit(s) behind upstream in {directory.name} "
+                "(as of last fetch)"
+            ),
+            detail="upstream commits not yet pulled (HEAD..@{u}, local ref only, no network)",
+            path=None,
+            weight=_WEIGHT_BEHIND,
+            timestamp=None,
+        )
+
+    def _gone_signal(self, directory: Path, gone: bool) -> ContextSignal | None:
+        """Summary signal for a vanished upstream ref, or None when it exists.
+
+        A ``[gone]`` upstream usually means the remote branch was deleted (for
+        example after a merged pull request) and a fetch pruned it, so the local
+        branch can be cleaned up or re-pointed. Same freshness caveat and
+        name-source rule as ``_behind_signal``.
+        """
+        if not gone:
+            return None
+        return ContextSignal(
+            source=self.name,
+            kind="working_tree",
+            summary=f"Upstream branch is gone in {directory.name} (as of last fetch)",
+            detail=(
+                "the branch's remote-tracking ref no longer exists "
+                "(local ref only, no network)"
+            ),
+            path=None,
+            weight=_WEIGHT_UPSTREAM_GONE,
             timestamp=None,
         )

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-635
+    lenses: narrative-and-docs (HEAD 9a9238a, .venv 3.12.7), new-capability (HEAD 9a9238a, .venv 3.12.7)
+    - Candidate A1 -- `pla tools` and the README tool table never state the caps that search_files, find_files and diff_files enforce (re-proposal of 634 B3)
+    - Candidate A2 -- README says "perception honors the same workspace boundary the ACT sandbox enforces", but 3 metadata collectors still perceive a symlink that escapes the workspace
+    - Candidate A3 -- README's self-scan census figure "75 signals with a clean tree, 76 with one uncommitted edit" is 74 in a fresh checkout, and the 75th is an mtime artifact
+    - Candidate B1 -- `working_tree` perceives a branch that is BEHIND its upstream, or whose upstream is `[gone]`, from the `## ` header it already reads
+    - Candidate B2 -- `syntax_error` also perceives a `.json` / `.toml` file that fails to parse (stdlib `json` / `tomllib`), so a broken config or manifest becomes a signal instead of a stderr line or nothing
+    - Candidate B3 -- `secret_file` tells a secret git TRACKS (already committed: urgent) apart from one git IGNORES (contained: low)
+    winner: B1
+    ship: pending (not yet decided)
   iter-634
     lenses: performance-and-throughput (HEAD 0f25d9b, .venv 3.12.7), narrative-and-docs (HEAD 0f25d9b, .venv 3.12.7)
     - Candidate A1 -- todos and test_posture build relative paths by str slicing, and todos builds one only for a file that has items
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- README's perception section names "like a FIFO" and the large_file boundary, but never states the skip rules themselves (re-proposal of 628 B3 / 629 A3, with a new hook)
     - Candidate B3 -- `pla tools` and the README never state the bounds search_files, find_files and diff_files enforce (re-proposal of 629 A2, which lost to an operator pin)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 9a9238a
   iter-633
     lenses: simplification-and-deletion (HEAD 8bfda87)
     - Candidate A1 -- one `admissible(st, full, root, max_bytes)` predicate in collectors/base.py replaces the 3-clause skip pasted at 4 content-read sites
@@ -3458,4 +3468,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-343 scouted iterations
+344 scouted iterations

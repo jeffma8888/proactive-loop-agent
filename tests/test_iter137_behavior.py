@@ -50,15 +50,21 @@ _UNPUSHED_DETAIL = "local commits not yet pushed (@{u}..HEAD, local ref only, no
 _UNPUSHED_WEIGHT = 0.8
 
 # Header forms observed live in the spec's grammar table that must yield NO
-# unpushed-summary signal (Behaviors 4, 5 and 6).
+# unpushed-summary signal (Behaviors 4, 5 and 6). Since foundry iter 635 a
+# behind-only and a ``[gone]`` upstream header emit their own drift summary, so
+# they moved to ``_DRIFT_HEADERS`` (still covered by Behaviors 1 and 7).
 _SILENT_HEADERS = {
-    "behind_only": "## main...origin/main [behind 4]\n",
     "in_sync": "## main...origin/main\n",
     "no_upstream": "## main\n",
     "detached": "## HEAD (no branch)\n",
     "unborn": "## No commits yet on main\n",
-    "upstream_gone": "## main...origin/main [gone]\n",
     "unborn_gone": "## No commits yet on main...origin/main [gone]\n",
+}
+
+# Header forms that are silent for UNPUSHED but emit an upstream-drift summary.
+_DRIFT_HEADERS = {
+    "behind_only": "## main...origin/main [behind 4]\n",
+    "upstream_gone": "## main...origin/main [gone]\n",
 }
 
 # Malformed / exotic first lines that must degrade to silence, never to an error
@@ -178,6 +184,7 @@ def test_behavior1_single_status_branch_spawn_and_exact_argv(tmp_path, monkeypat
             "ahead_behind": "## main...origin/main [ahead 2, behind 7]\n",
             "dirty": "## main...origin/main [ahead 1]\n M app.py\n?? new.py\n",
             **_SILENT_HEADERS,
+            **_DRIFT_HEADERS,
             **_MALFORMED_HEADERS,
         }.items()
     ),
@@ -226,28 +233,33 @@ def test_behavior2_ahead_count_from_header(tmp_path, monkeypatch, count):
 
 
 # ---------------------------------------------------------------------------
-# Behavior 3 -- "[ahead N, behind M]" reports N; M appears nowhere.
+# Behavior 3 -- "[ahead N, behind M]" reports N as the unchanged unpushed
+# summary, then M as its own behind summary (superseded by foundry iter 635,
+# which retired the old "M appears nowhere" pin).
 # ---------------------------------------------------------------------------
 
 
-def test_behavior3_ahead_and_behind_reports_ahead_only(tmp_path, monkeypatch):
+def test_behavior3_ahead_and_behind_reports_both(tmp_path, monkeypatch):
     root = _mkrepo(tmp_path, "myrepo")
     _spy_run(monkeypatch, "## main...origin/main [ahead 2, behind 7]\n")
 
     signals = _collect(root)
 
     assert [s.summary for s in signals] == [
-        "2 unpushed commit(s) in myrepo ahead of upstream"
-    ], f"only the AHEAD count (2) may be reported; got {[s.summary for s in signals]!r}"
-    for s in signals:
-        assert "7" not in (s.summary or ""), f"behind count leaked into summary {s.summary!r}"
-        assert "behind" not in (s.summary or ""), f"'behind' leaked into summary {s.summary!r}"
-        assert "behind" not in (s.detail or ""), f"'behind' leaked into detail {s.detail!r}"
-        assert "7" not in (s.detail or ""), f"behind count leaked into detail {s.detail!r}"
+        "2 unpushed commit(s) in myrepo ahead of upstream",
+        "7 commit(s) behind upstream in myrepo (as of last fetch)",
+    ], f"unpushed then behind summary expected; got {[s.summary for s in signals]!r}"
+    unpushed, behind = signals
+    assert unpushed.detail == _UNPUSHED_DETAIL, f"unpushed detail changed: {unpushed.detail!r}"
+    assert unpushed.weight == _UNPUSHED_WEIGHT, f"unpushed weight changed: {unpushed.weight!r}"
+    assert "7" not in unpushed.summary, f"behind count leaked into {unpushed.summary!r}"
+    assert behind.path is None and behind.weight == 0.6, (
+        f"behind summary must be path-less at weight 0.6; got {_shape(behind)!r}"
+    )
 
 
 # ---------------------------------------------------------------------------
-# Behaviors 4, 5, 6 -- behind-only, in-sync and every no-upstream form are all
+# Behaviors 4, 5, 6 -- in-sync and every no-upstream form are all
 # silent. Asserted separately per form via parametrize ids.
 # ---------------------------------------------------------------------------
 
@@ -283,6 +295,7 @@ def test_behaviors4_5_6_silent_header_forms(tmp_path, monkeypatch, label, stdout
             "ahead": "## main...origin/main [ahead 3]\n",
             "ahead_behind": "## main...origin/main [ahead 2, behind 7]\n",
             **_SILENT_HEADERS,
+            **_DRIFT_HEADERS,
         }.items()
     ),
 )
