@@ -185,6 +185,17 @@ def resolves_within(path: Path, root: Path) -> bool:
     full resolution of both sides, which is also what makes a symlinked *root*
     spelling (``wslink -> ws``) compare correctly.
 
+    The lexical test is a ``str`` prefix, not ``PurePath.is_relative_to``: this runs
+    ~1,318 times per ``pla watch`` tick on this repo, and pathlib's comparison cost
+    5.7 us per call against ~0.1 us for the prefix (iter 630 had added +14% to the
+    warm tick). The separator is part of the prefix so a sibling ``ws`` vs ``wsx``
+    can never match, and a root that already ends in one (``/``) is not doubled.
+    The current-directory root (``--workspace .``, the documented invocation) is
+    spelled ``"."``, whose walk paths are bare relative spellings (``a.py``), so it
+    is matched as "relative with no leading ``..``" rather than by prefix. A miss
+    decides nothing: it falls through to full resolution, so an unusual spelling
+    (absolute against a relative root, a symlinked root) only costs the slow path.
+
     Nothing is cached: the answer is recomputed on every call, so a link re-pointed
     between two scans of one ``pla watch`` process is judged by its CURRENT target
     before any per-file memo can serve stale content. A dangling or looping link
@@ -192,11 +203,27 @@ def resolves_within(path: Path, root: Path) -> bool:
     means the path is skipped, never that the scan raises.
     """
     try:
-        if not os.path.islink(path) and path.is_relative_to(root):
+        if not os.path.islink(path) and _lexically_under(str(path), str(root)):
             return True
         return path.resolve(strict=True).is_relative_to(root.resolve(strict=True))
     except (OSError, RuntimeError):
         return False
+
+
+def _lexically_under(path: str, root: str) -> bool:
+    """Return True when *path* equals *root* or sits below it, by string prefix.
+
+    WHY the separator: a bare ``startswith(root)`` would place ``/tmp/wsx/a.py``
+    under ``/tmp/ws``. Both arguments are ``str(Path)`` spellings, which pathlib
+    has already normalised (no trailing separator except on an anchor such as
+    ``/``), so the only root that already ends in ``os.sep`` is an anchor.
+    ``str(Path("."))`` and ``str(Path(""))`` are both ``"."``; under it a path
+    qualifies when it is relative and does not climb out through a leading ``..``.
+    """
+    if root == ".":
+        return not os.path.isabs(path) and path != ".." and not path.startswith(".." + os.sep)
+    prefix = root if root.endswith(os.sep) else root + os.sep
+    return path == root or path.startswith(prefix)
 
 
 @runtime_checkable

@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-633
+    lenses: simplification-and-deletion (HEAD 8bfda87)
+    - Candidate A1 -- one `admissible(st, full, root, max_bytes)` predicate in collectors/base.py replaces the 3-clause skip pasted at 4 content-read sites
+    - Candidate A2 -- `_write_file` and `_append_file` share one `_put_artifact(args, *, append)` body
+    - Candidate A3 -- `_cmd_signals` reads its own parser's attributes as `args.X`, deleting 10 dead `getattr(args, X, default)` fallbacks
+    - Candidate B1 -- `resolves_within`'s fast path drops `Path.is_relative_to` for a string-prefix test, paying back most of the warm-tick cost iter 630 added
+    - Candidate B2 -- the text_source scan cache computes each file's content digest once per scan, instead of todos, merge_conflict, syntax_error and broken_link each re-encoding and sha256-ing the same text
+    - Candidate B3 -- `watch --reuse-unchanged` (opt-in): an idle tick whose signal set matches the previous tick's reuses that slate and spends 0 synthesis calls
+    winner: B1
+    ship: pending (not yet decided)
   iter-632
     lenses: unknown
     - Candidate A1 -- collectors honour the workspace's own `.gitignore`, so files git ignores stop showing up as signals and goals
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `_write_file` and `_append_file` share one `_put_artifact(args, *, mode, done)` body
     - Candidate B3 -- the signals renderers take the already-selected list, so `_cmd_signals` runs `_select_signals` once instead of up to 3 times
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 8bfda87
   iter-631
     lenses: hardening/DX
     - Candidate A1 -- `pla signals` prints raw terminal control sequences taken from workspace content (ESC / OSC / BEL), so a repo file can drive the operator's terminal
@@ -3438,4 +3448,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-341 scouted iterations
+342 scouted iterations

@@ -251,3 +251,4 @@ A line records that a row SHIPPED, not that the archive holds its text (that hap
 - #413 verify --json: slate names resolved tick (foundry iter 327)
 - #414 Content reads skip escaping file symlinks (foundry iter 327)
 - #415 Human signals view escapes control chars (foundry iter 327)
+- #416 resolves_within fast path: str prefix (foundry iter 327)

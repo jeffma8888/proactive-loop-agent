@@ -46,7 +46,7 @@ from pathlib import Path
 
 import pytest
 
-from proactive_loop.cli import build_parser, main
+from proactive_loop.cli import main
 from proactive_loop.collectors import SIGNAL_KINDS, all_collectors
 
 REPO = Path(__file__).resolve().parents[1]
@@ -632,15 +632,10 @@ def test_b09_json_shape_prose_names_all_three_keys() -> None:
     )
 
 
-def test_b09_portfolio_intro_carve_out_numbers_still_match_reality() -> None:
-    intro, _reference = _readme_halves()
-    verbs = len(build_parser()._subparsers._group_actions[0].choices)  # type: ignore[union-attr]
-    assert f"{len(list(all_collectors()))} context collectors" in intro, (
-        "the human-owned intro's collector count must match the live registry"
-    )
-    assert f"{verbs} CLI verbs" in intro, (
-        f"the human-owned intro's CLI-verb count must match the live parser ({verbs})"
-    )
+# Foundry iter 633 retired test_b09_portfolio_intro_carve_out_numbers_still_match_reality:
+# its body differed from the canonical copy,
+# test_iter112::test_b12_portfolio_intro_carve_out_numbers_still_match_reality, only in
+# assert messages. Retiring it funds the one item of tests/test_iter365_behavior.py.
 
 
 def test_b09_intro_does_not_document_flags() -> None:
