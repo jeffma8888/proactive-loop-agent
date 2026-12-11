@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-640
+    lenses: performance-and-throughput (HEAD ddaa9c8, .venv 3.12.7), narrative-and-docs (HEAD ddaa9c8, .venv 3.12.7)
+    - Candidate A1 -- todos and test_posture stop calling `Path.relative_to` on every candidate file
+    - Candidate A2 -- one content digest per file per scan, shared by todos and merge_conflict
+    - Candidate A3 -- the `make check` / CI self-scan `--fail-on-kind` gate runs only the 4 collectors it arms
+    - Candidate B1 -- README's control-character paragraph names only `pla signals`, though iters 637-639 made trace, runs, runs --prune and explain escape too, under a different TAB rule
+    - Candidate B2 -- README's env table says `PLA_WORKSPACE_ROOT` stands in for `--workspace` with default `.`, but `--workspace` is REQUIRED and the env var is never consulted
+    - Candidate B3 -- README says "perception honors the same workspace boundary the ACT sandbox enforces", but `large_file` and `recent_files` still report an outside file through a symlink
+    winner: A1
+    ship: pending (not yet decided)
   iter-639
     lenses: simplification-and-deletion (HEAD 4178108, .venv 3.12.7), performance-and-throughput
     - Candidate A0 -- OPERATOR PIN: `pla runs`, `runs --prune` and `pla explain` show workspace-derived strings through `_printable` with TAB folded
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B1 -- todos and test_posture stop calling `Path.relative_to` on every candidate file (~11% of the warm tick)
     - Candidate B2 -- one content digest per file per scan, shared by todos and merge_conflict (~5% of the warm tick)
     winner: A0
-    ship: pending (not yet decided)
+    ship: PUSHED ddaa9c8
   iter-638
     lenses: integration-and-adoption (HEAD ea2d712), simplification-and-deletion (HEAD ea2d712, .venv 3.12.7)
     - Candidate A1 -- (OPERATOR PIN 2026-12-10, un-retired) human `pla trace` / `pla runs` show `goal.id`, `run_dir.name` and the `tracing newest run:` path through `_printable`
@@ -3498,4 +3508,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-347 scouted iterations
+348 scouted iterations

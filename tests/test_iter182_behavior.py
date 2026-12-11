@@ -210,11 +210,7 @@ def test_bare_collector_names_are_vacuous_for_some_collectors() -> None:
 # --------------------------------------------------------------------------- #
 # Behavior 4 -- a missing heading fails loudly, never returns empty text
 # --------------------------------------------------------------------------- #
-def test_shipped_extractor_raises_and_names_a_missing_heading() -> None:
-    with pytest.raises(AssertionError, match=re.escape("### 4.9 does not exist")):
-        spec_section(_spec_text(), "### 4.9 does not exist")
-
-
+# Missing-heading arm retired (foundry iter 640): its twin is test_spec_contract::test_extractor_raises_on_a_missing_heading.
 def test_shipped_extractor_raises_on_a_truncated_slice() -> None:
     """The floor is enforced, so a mis-slice cannot become a 'missing item' verdict."""
     tiny = "### 4.1 collectors\nshort body\n## 5. next\n"

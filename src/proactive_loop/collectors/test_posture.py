@@ -107,14 +107,23 @@ class TestPostureCollector(BaseCollector):
         # scan scope opened by cli._collect the traversal itself is shared with every
         # sibling walking the same root instead of being re-paid once per collector.
         for dirpath, _dirnames, filenames in dir_source.walk(root):
+            # The relative directory is resolved ONCE per walked directory, and
+            # lazily on its first candidate file: every file in one dirpath
+            # shares it, and ``relative_to`` is a pure-Python pathlib walk that
+            # used to run once per candidate file on every ``pla watch`` tick.
+            # A dirpath outside root is skipped whole, exactly as each of its
+            # files used to be skipped by a per-file ValueError.
+            rel_dir: Path | None = None
             for fname in filenames:
                 full = Path(dirpath) / fname
                 if full.suffix not in _CANDIDATE_EXTS:
                     continue  # not code -> ignored entirely
-                try:
-                    rel = full.relative_to(root)
-                except ValueError:
-                    continue
+                if rel_dir is None:
+                    try:
+                        rel_dir = Path(dirpath).relative_to(root)
+                    except ValueError:
+                        break
+                rel = rel_dir / fname
                 project = rel.parts[0] if len(rel.parts) > 1 else _ROOT_PROJECT
                 bucket = counts.setdefault(project, [0, 0])
                 if _is_test_file(rel):

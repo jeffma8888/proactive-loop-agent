@@ -489,7 +489,16 @@ def _extract_todos(
     on *file_path* / *root* lives here, and the per-line matching it wraps is
     memoized on the text alone. Keeping the two apart is what makes the cache
     correct for repeated content -- see ``_todo_items``.
+
+    WHY the items come FIRST and the relpath only after: most scanned texts
+    yield no item, and ``relative_to`` is a pure-Python pathlib walk costing
+    ~100x a dict lookup. Returning early on an empty item list means the path
+    is computed only for files that actually emit a signal, which removes most
+    of those calls from every ``pla watch`` tick with no change in output.
     """
+    found = _todo_items(text)
+    if not found:
+        return []
     try:
         rel = str(file_path.relative_to(root))
     except ValueError:
@@ -508,5 +517,5 @@ def _extract_todos(
                 weight=weight,
             ),
         )
-        for lineno, summary, detail, weight in _todo_items(text)
+        for lineno, summary, detail, weight in found
     ]

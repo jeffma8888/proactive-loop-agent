@@ -498,6 +498,12 @@ verbatim, block-quoted so neither `tests/test_roadmap_ledger_conservation.py` no
 > - #417 ACT tool table: README effect == pla tools (foundry iter 327)
 > - #414 Content reads skip escaping file symlinks (foundry iter 327)
 > - #369 Retry delay saturates at `TIMEOUT_MAX` (foundry iter 327)
+> - #357 `runs --older-than DAYS`: age filter (foundry iter 327)
+> - #359 `runs --json` rows carry `created_at` (foundry iter 327)
+> - #411 search_files caps hit lines at 200 chars (foundry iter 327)
+> - #413 verify --json: slate names resolved tick (foundry iter 327)
+> - #415 Human signals view escapes control chars (foundry iter 327)
+> - #416 resolves_within fast path: str prefix (foundry iter 327)
 
 ## Row #287 trimmed to stub in ROADMAP.md (foundry iter 327)
 
