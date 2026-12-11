@@ -488,6 +488,12 @@ verbatim, block-quoted so neither `tests/test_roadmap_ledger_conservation.py` no
 > - #296 `pyproject.toml` gains `[project.urls]`, `classifiers`, `keywords` (foundry iter 317)
 > - #298 `diff --fail-on-change` exits 5 on any goal change; 8 dups fund it (foundry iter 319)
 > - #344 `Field(allow_inf_nan=False)` replaces config.py's +inf validators (foundry iter 327)
+> - #371 `explain` without `--slate` reads `<state-dir>/slate.json` (foundry iter 327)
+> - #374 `trace` without `--run-dir` traces the newest run (foundry iter 327)
+> - #360 list/search/find_files share `_resolve_dir_root` (foundry iter 327)
+> - #309 `python -m proactive_loop` delegates to cli.main (foundry iter 327)
+> - #376 Bad `--scripted-responses` file: error names it (foundry iter 327)
+> - #311 Cap the xdist pool: --maxprocesses=8 in addopts (foundry iter 327)
 
 ## Row #287 trimmed to stub in ROADMAP.md (foundry iter 327)
 

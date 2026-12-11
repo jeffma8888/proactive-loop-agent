@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-637
+    lenses: unknown
+    - Candidate A1 -- `ContextSignal.summary` is still unbounded, so one long source line becomes a 5 KB "one-line" summary in `signals`, `--snapshot` and `--baseline` (re-proposal of iter 631 A2)
+    - Candidate A2 -- `pla trace` prints raw terminal control bytes from ACT tool observations (workspace file content), because iter 632's `_printable` covers only the human `signals` view
+    - Candidate A3 -- `pla explain` prints raw control bytes from slate goal fields (title, sources, first steps), so a foreign `--slate` file or a live model echoing workspace text can drive the terminal
+    - Candidate B1 -- `watch --out-dir` also writes each tick's perception as `snapshot-<NNN>.json`, so `verify --slate DIR` can be checked against what that tick actually saw
+    - Candidate B2 -- `watch --json` prints each tick as ONE compact line (JSON Lines), the shape a long-lived monitor's consumers read
+    - Candidate B3 -- `scan`/`run`/`signals`/`watch` fall back to `PLA_WORKSPACE_ROOT` when `--workspace` is omitted, as README's env table already promises
+    winner: A2
+    ship: pending (not yet decided)
   iter-635
     lenses: narrative-and-docs (HEAD 9a9238a, .venv 3.12.7), new-capability (HEAD 9a9238a, .venv 3.12.7)
     - Candidate A1 -- `pla tools` and the README tool table never state the caps that search_files, find_files and diff_files enforce (re-proposal of 634 B3)
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `syntax_error` also perceives a `.json` / `.toml` file that fails to parse (stdlib `json` / `tomllib`), so a broken config or manifest becomes a signal instead of a stderr line or nothing
     - Candidate B3 -- `secret_file` tells a secret git TRACKS (already committed: urgent) apart from one git IGNORES (contained: low)
     winner: B1
-    ship: pending (not yet decided)
+    ship: PUSHED 21edd79
   iter-634
     lenses: performance-and-throughput (HEAD 0f25d9b, .venv 3.12.7), narrative-and-docs (HEAD 0f25d9b, .venv 3.12.7)
     - Candidate A1 -- todos and test_posture build relative paths by str slicing, and todos builds one only for a file that has items
@@ -3468,4 +3478,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-344 scouted iterations
+345 scouted iterations

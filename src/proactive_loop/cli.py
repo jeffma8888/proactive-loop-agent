@@ -4156,14 +4156,17 @@ def _trace_step_line(step: LoopStep) -> str:
     collapsed to single spaces BEFORE width-truncation, so the block invariant
     "exactly one printed line per recorded step" holds no matter what a tool
     observation contained -- a multi-line ACT observation can never break the
-    layout. The line always begins ``[{index}] {kind}`` (``kind`` is a str-Enum,
+    layout. The folded text then passes through ``_printable`` (untrusted
+    workspace bytes from ACT observations must not drive the terminal) and only
+    THEN is width-truncated, so a ``\\xNN`` expansion can never overflow the width.
+    The line always begins ``[{index}] {kind}`` (``kind`` is a str-Enum,
     so ``.value`` -> ``plan``/``act``/``check``), which lets a reader count
     per-step lines by that prefix; a ``check`` step appends its verdict
     (``done=true``/``done=false``) since ``done`` is only meaningful there.
     """
     # str.split() with no args splits on ANY whitespace run and drops empties, so
     # this both flattens newlines to a single line and normalizes internal spacing.
-    text = " ".join(step.output.split())
+    text = _printable(" ".join(step.output.split()))
     if len(text) > _TRACE_OUTPUT_WIDTH:
         # Reserve one column for the ellipsis so the shown text never exceeds the
         # configured width; the full text is only available via `trace --json`.
@@ -4189,10 +4192,13 @@ def _render_trace(state: RunState, run_dir: Path) -> str:
     Header lines start with a word, per-step lines with ``[{index}]``, so the two
     are unambiguously distinguishable; an empty ``steps`` list still prints the
     header plus a legible ``(no steps recorded)`` line rather than a bare header.
+    The goal title is workspace-derived, so it is shown via ``_printable`` with TAB
+    folded to a space first: ``\\n`` is then the render's ONLY control character.
     """
+    title = _printable(state.goal.title.replace("\t", " "))
     header = [
         f"run dir    : {run_dir.name}",
-        f"goal       : {state.goal.title}  (id={state.goal.id})",
+        f"goal       : {title}  (id={state.goal.id})",
         f"status     : {state.status.value}",
         f"steps      : {len(state.steps)}    iterations: {state.iterations_used}"
         f"    llm calls: {state.llm_calls_used}    retries: {state.retries}"

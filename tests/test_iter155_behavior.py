@@ -259,10 +259,9 @@ def test_b05_a_component_prefix_is_not_an_ancestor_match(ws: Path) -> None:
 # ===========================================================================
 
 
-def test_b06_trailing_glob_still_excludes_the_subtree(ws: Path) -> None:
-    paths = _paths(_records(ws, "--exclude-path", "sub/*"))
-    assert "sub/a.py" not in paths
-    assert "sub/a/b.py" not in paths
+# Retired (foundry iter 637, item budget): its AST twin
+# tests/test_iter132_behavior.py::test_b07_star_crosses_slash_so_a_prefix_hides_the_whole_subtree
+# still pins `--exclude-path sub/*` hiding both sub/a.py and sub/a/b.py.
 
 
 # ===========================================================================
