@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-638
+    lenses: integration-and-adoption (HEAD ea2d712), simplification-and-deletion (HEAD ea2d712, .venv 3.12.7)
+    - Candidate A1 -- (OPERATOR PIN 2026-12-10, un-retired) human `pla trace` / `pla runs` show `goal.id`, `run_dir.name` and the `tracing newest run:` path through `_printable`
+    - Candidate A2 -- `scan` / `run` / `signals` / `watch` fall back to `PLA_WORKSPACE_ROOT` when `--workspace` is omitted (re-proposal of 637 B3, which lost to a security fix, not on merit)
+    - Candidate A3 -- `watch --jsonl`: one compact JSON object per tick per line, so a long-lived monitor's stdout is consumable line by line (re-proposal of 637 B2, which lost to the same security fix)
+    - Candidate B1 -- (OPERATOR PIN 2026-12-10, un-retired) human `pla trace` / `pla runs` show `goal.id`, `run_dir.name` and the `tracing newest run:` path through `_printable`
+    - Candidate B2 -- one `base.admissible(st, full, root, max_bytes)` predicate replaces the 3-clause skip pasted at 4 content-read sites (re-proposal of 632 B1 / 633 A1)
+    - Candidate B3 -- `_cmd_signals` reads its own parser's attributes as `args.X`, deleting 10 defensive `getattr(args, X, default)` fallbacks (re-proposal of 633 A3)
+    winner: A1
+    ship: pending (not yet decided)
   iter-637
     lenses: unknown
     - Candidate A1 -- `ContextSignal.summary` is still unbounded, so one long source line becomes a 5 KB "one-line" summary in `signals`, `--snapshot` and `--baseline` (re-proposal of iter 631 A2)
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- `watch --json` prints each tick as ONE compact line (JSON Lines), the shape a long-lived monitor's consumers read
     - Candidate B3 -- `scan`/`run`/`signals`/`watch` fall back to `PLA_WORKSPACE_ROOT` when `--workspace` is omitted, as README's env table already promises
     winner: A2
-    ship: pending (not yet decided)
+    ship: PUSHED ea2d712
   iter-635
     lenses: narrative-and-docs (HEAD 9a9238a, .venv 3.12.7), new-capability (HEAD 9a9238a, .venv 3.12.7)
     - Candidate A1 -- `pla tools` and the README tool table never state the caps that search_files, find_files and diff_files enforce (re-proposal of 634 B3)
@@ -3478,4 +3488,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-345 scouted iterations
+346 scouted iterations

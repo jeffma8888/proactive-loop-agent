@@ -4192,13 +4192,17 @@ def _render_trace(state: RunState, run_dir: Path) -> str:
     Header lines start with a word, per-step lines with ``[{index}]``, so the two
     are unambiguously distinguishable; an empty ``steps`` list still prints the
     header plus a legible ``(no steps recorded)`` line rather than a bare header.
-    The goal title is workspace-derived, so it is shown via ``_printable`` with TAB
-    folded to a space first: ``\\n`` is then the render's ONLY control character.
+    The goal title, goal id and run-dir name can all be workspace-authored (a
+    cloned repo may ship its own ``.pla_runs/*/checkpoint.json``), so each is shown
+    via ``_printable`` with TAB folded to a space first: ``\\n`` is then the
+    render's ONLY control character.
     """
     title = _printable(state.goal.title.replace("\t", " "))
+    goal_id = _printable(state.goal.id.replace("\t", " "))
+    dir_name = _printable(run_dir.name.replace("\t", " "))
     header = [
-        f"run dir    : {run_dir.name}",
-        f"goal       : {title}  (id={state.goal.id})",
+        f"run dir    : {dir_name}",
+        f"goal       : {title}  (id={goal_id})",
         f"status     : {state.status.value}",
         f"steps      : {len(state.steps)}    iterations: {state.iterations_used}"
         f"    llm calls: {state.llm_calls_used}    retries: {state.retries}"
@@ -7277,7 +7281,8 @@ def _cmd_trace(args: argparse.Namespace) -> int:
     ``--run-dir`` omitted traces the newest run under the resolved state dir
     (:func:`_newest_run_dir`), because "what did that run just do?" is the question
     right after ``run``/``dispatch`` and the ``run-<id>`` path is one the user never
-    typed. The chosen dir is named on stderr; a state dir that is a file, or one
+    typed. The chosen dir is named on stderr, escaped via ``_printable`` with TAB
+    folded (its name may be workspace-authored); a state dir that is a file, or one
     with no readable checkpoint, exits ``2`` on one ``error:`` line.
     """
     if args.run_dir is None:
@@ -7291,7 +7296,8 @@ def _cmd_trace(args: argparse.Namespace) -> int:
             print(f"error: no runs with a checkpoint under {state_dir}", file=sys.stderr)
             return 2
         # stderr, so the --json stdout stays one parseable document.
-        print(f"tracing newest run: {newest}", file=sys.stderr)
+        shown = _printable(str(newest).replace("\t", " "))
+        print(f"tracing newest run: {shown}", file=sys.stderr)
         run_dir = newest
     else:
         run_dir = _resolve_run_id(args, Path(args.run_dir))

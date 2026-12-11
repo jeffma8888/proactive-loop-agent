@@ -203,12 +203,7 @@ def test_b2_the_closed_flag_is_absent_from_the_mypy_table() -> None:
     )
 
 
-def test_b2_strict_still_stands_and_is_true() -> None:
-    table = mypy_table()
-    assert table.get("strict") is True, (
-        f"deleting {CLOSED_FLAG} is only a ratchet if strict itself stays on; "
-        f"got strict={table.get('strict')!r}"
-    )
+# strict-is-true: see twin test_iter115_behavior::test_b2_strict_is_enabled_in_shipped_config
 
 
 def test_b2_no_overrides_block_sets_the_closed_flag() -> None:
