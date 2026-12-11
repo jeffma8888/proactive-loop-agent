@@ -494,6 +494,10 @@ verbatim, block-quoted so neither `tests/test_roadmap_ledger_conservation.py` no
 > - #309 `python -m proactive_loop` delegates to cli.main (foundry iter 327)
 > - #376 Bad `--scripted-responses` file: error names it (foundry iter 327)
 > - #311 Cap the xdist pool: --maxprocesses=8 in addopts (foundry iter 327)
+> - #251 Exit 1 gate-unproven producer named in epilog (foundry iter 251)
+> - #417 ACT tool table: README effect == pla tools (foundry iter 327)
+> - #414 Content reads skip escaping file symlinks (foundry iter 327)
+> - #369 Retry delay saturates at `TIMEOUT_MAX` (foundry iter 327)
 
 ## Row #287 trimmed to stub in ROADMAP.md (foundry iter 327)
 

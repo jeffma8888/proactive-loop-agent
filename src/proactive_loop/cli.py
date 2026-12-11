@@ -4023,7 +4023,9 @@ def _render_prune(names: list[str], *, dry_run: bool) -> str:
     ``_render_runs``, so the output is deterministic and testable without disk.
     The header is past tense only when something was actually removed, and the
     dry-run header carries its own escalation hint, so the safe default tells the
-    reader how to make it act instead of leaving them to find the flag.
+    reader how to make it act instead of leaving them to find the flag. Each
+    name is a run-dir name a cloned workspace may have authored, so it is shown
+    via ``_printable`` with TAB folded (``\\n`` stays the only control char).
     """
     if not names:
         return "no runs to prune"
@@ -4032,7 +4034,7 @@ def _render_prune(names: list[str], *, dry_run: bool) -> str:
         if dry_run
         else f"pruned {len(names)} run dir(s):"
     )
-    return "\n".join([header, *(f"  {name}" for name in names)])
+    return "\n".join([header, *(f"  {_printable(name, fold_tab=True)}" for name in names)])
 
 
 def _render_runs(rows: list[dict[str, Any]]) -> str:
@@ -4040,7 +4042,10 @@ def _render_runs(rows: list[dict[str, Any]]) -> str:
 
     A pure function of its (already id-sorted) input rows -- mirrors the
     _render_table / _render_run_summary convention so the output is deterministic
-    and unit-testable without touching disk.
+    and unit-testable without touching disk. ``run_id`` (a dir name) and ``goal``
+    (a checkpoint title) can be workspace-authored, so both are shown via
+    ``_printable`` with TAB folded; ``status`` is a RunStatus value or the fixed
+    ``(no checkpoint)`` marker and the counters are ints, so they print as-is.
     """
     if not rows:
         return "no runs found under the state dir."
@@ -4048,8 +4053,9 @@ def _render_runs(rows: list[dict[str, Any]]) -> str:
     lines = [header, "-" * max(len(header), 60)]
     for row in rows:
         lines.append(
-            f"{row['run_id']:<26} {row['status']:<16} {row['iterations']:>5} "
-            f"{row['artifacts']:>9}  {row['goal']}"
+            f"{_printable(row['run_id'], fold_tab=True):<26} {row['status']:<16} "
+            f"{row['iterations']:>5} {row['artifacts']:>9}  "
+            f"{_printable(row['goal'], fold_tab=True)}"
         )
     return "\n".join(lines)
 
@@ -4116,6 +4122,9 @@ def _render_explain(
     plain float form (``4.0``) so it echoes ``settings.auto_dispatch_min_score`` as
     stored. The gate outcome + reason surface verbatim from ``decision`` -- the
     same object ``dispatch`` acts on -- so explain and a later dispatch agree.
+    Title, id, rationale, sources and first steps are slate text a cloned
+    workspace may have authored, so each is shown via ``_printable`` with TAB
+    folded: a ``\\n`` in an id can never forge a line of its own.
     """
     # Substituted arithmetic mirrors CandidateGoal.score's formula exactly; the
     # right-hand {score} is the model's own computed field, echoed verbatim so the
@@ -4125,25 +4134,28 @@ def _render_explain(
         f"/ {goal.effort_weight:g} = {goal.score:g}"
     )
     lines = [
-        f"goal        : {goal.title}  (id={goal.id})",
+        f"goal        : {_printable(goal.title, fold_tab=True)}  "
+        f"(id={_printable(goal.id, fold_tab=True)})",
         f"category    : {goal.category.value}",
         "score       : impact * urgency * confidence / effort_weight",
         f"              {arithmetic}   "
         f"(auto-dispatch threshold: {settings.auto_dispatch_min_score})",
         f"decision    : {decision.decision.value}  ({decision.reason})",
         f"appropriate now: {str(goal.appropriate_now).lower()}",
-        f"rationale   : {goal.rationale}",
+        f"rationale   : {_printable(goal.rationale, fold_tab=True)}",
     ]
     # A (none) marker (not an omitted section) keeps the block shape stable
     # whether or not the synthesizer attached any provenance to the goal.
     lines.append("sources     :")
     if goal.sources:
-        lines.extend(f"  - {src}" for src in goal.sources)
+        lines.extend(f"  - {_printable(src, fold_tab=True)}" for src in goal.sources)
     else:
         lines.append("  (none)")
     lines.append("suggested first steps:")
     if goal.suggested_first_steps:
-        lines.extend(f"  - {step}" for step in goal.suggested_first_steps)
+        lines.extend(
+            f"  - {_printable(step, fold_tab=True)}" for step in goal.suggested_first_steps
+        )
     else:
         lines.append("  (none)")
     return "\n".join(lines)
@@ -4197,9 +4209,9 @@ def _render_trace(state: RunState, run_dir: Path) -> str:
     via ``_printable`` with TAB folded to a space first: ``\\n`` is then the
     render's ONLY control character.
     """
-    title = _printable(state.goal.title.replace("\t", " "))
-    goal_id = _printable(state.goal.id.replace("\t", " "))
-    dir_name = _printable(run_dir.name.replace("\t", " "))
+    title = _printable(state.goal.title, fold_tab=True)
+    goal_id = _printable(state.goal.id, fold_tab=True)
+    dir_name = _printable(run_dir.name, fold_tab=True)
     header = [
         f"run dir    : {dir_name}",
         f"goal       : {title}  (id={goal_id})",
@@ -4647,7 +4659,7 @@ _CONTROL_ESCAPES: dict[int, str] = {
 }
 
 
-def _printable(text: str) -> str:
+def _printable(text: str, *, fold_tab: bool = False) -> str:
     """Return ``text`` with every C0/DEL/C1 control character shown as ``\\xNN``.
 
     WHY: a signal's ``summary`` and ``path`` are UNTRUSTED workspace bytes (a TODO
@@ -4662,7 +4674,14 @@ def _printable(text: str) -> str:
     document, ``--baseline`` identities and snapshots keep the RAW strings. The
     output holds no control character, so the function is idempotent; backslashes
     are NOT escaped (terminal safety is the goal, not a reversible encoding).
+
+    ``fold_tab=True`` turns TAB into one space first, for single-line fields of
+    the ``runs`` / ``explain`` / ``trace`` views that promise ``\\n`` as their ONLY
+    control character; one keyword keeps that rule in one place instead of a
+    ``.replace`` pasted at every call site.
     """
+    if fold_tab:
+        text = text.replace("\t", " ")
     return text.translate(_CONTROL_ESCAPES)
 
 
@@ -6784,7 +6803,8 @@ def _prune_runs(state_dir: Path, args: argparse.Namespace) -> int:
     # and stdout purity is preserved by writing to stderr rather than by staying
     # silent. The name is also echoed in the JSON object's `refused` list.
     for name in refused:
-        print(f"refused: {name} is a symlink, not a run dir", file=sys.stderr)
+        shown = _printable(name, fold_tab=True)
+        print(f"refused: {shown} is a symlink, not a run dir", file=sys.stderr)
     names = [d.name for d in selected]
     dry_run = not args.yes
     if not dry_run:
@@ -7296,7 +7316,7 @@ def _cmd_trace(args: argparse.Namespace) -> int:
             print(f"error: no runs with a checkpoint under {state_dir}", file=sys.stderr)
             return 2
         # stderr, so the --json stdout stays one parseable document.
-        shown = _printable(str(newest).replace("\t", " "))
+        shown = _printable(str(newest), fold_tab=True)
         print(f"tracing newest run: {shown}", file=sys.stderr)
         run_dir = newest
     else:

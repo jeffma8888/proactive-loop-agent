@@ -164,9 +164,8 @@ def test_behaviors_2_and_3_the_fix_landed_below_the_marker_not_above_it(target: 
 # ==========================================================================
 
 
-def test_behavior_4_every_phony_target_is_documented_below_the_marker() -> None:
-    missing = undocumented_targets(_below(), phony_targets(MAKEFILE.read_text(encoding="utf-8")))
-    assert missing == [], f"undocumented Makefile targets in README: {missing}"
+# Live-README check retired (foundry iter 639): pinned by test_iter231_behavior.py::
+# test_b4_every_phony_target_is_documented_in_invocation_form_below_the_marker.
 
 
 def test_behavior_4_the_checker_returns_a_sorted_list_naming_what_is_missing() -> None:

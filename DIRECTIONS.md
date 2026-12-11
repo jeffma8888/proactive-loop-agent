@@ -1,6 +1,16 @@
 # Foundry directions
 
 foundry directions -- proactive-loop-agent
+  iter-639
+    lenses: simplification-and-deletion (HEAD 4178108, .venv 3.12.7), performance-and-throughput
+    - Candidate A0 -- OPERATOR PIN: `pla runs`, `runs --prune` and `pla explain` show workspace-derived strings through `_printable` with TAB folded
+    - Candidate A1 -- `_cmd_signals` reads its own parser's attributes as `args.X`, deleting 10 duplicate `getattr(args, X, default)` fallbacks
+    - Candidate A2 -- `diff --old/--new` routes through `_resolve_slate_arg(path, explicit=False)`, deleting the last two pasted `slate file not found` guards
+    - Candidate A -- OPERATOR PIN: `pla runs` / `runs --prune` / `pla explain` escape workspace-derived control bytes
+    - Candidate B1 -- todos and test_posture stop calling `Path.relative_to` on every candidate file (~11% of the warm tick)
+    - Candidate B2 -- one content digest per file per scan, shared by todos and merge_conflict (~5% of the warm tick)
+    winner: A0
+    ship: pending (not yet decided)
   iter-638
     lenses: integration-and-adoption (HEAD ea2d712), simplification-and-deletion (HEAD ea2d712, .venv 3.12.7)
     - Candidate A1 -- (OPERATOR PIN 2026-12-10, un-retired) human `pla trace` / `pla runs` show `goal.id`, `run_dir.name` and the `tracing newest run:` path through `_printable`
@@ -10,7 +20,7 @@ foundry directions -- proactive-loop-agent
     - Candidate B2 -- one `base.admissible(st, full, root, max_bytes)` predicate replaces the 3-clause skip pasted at 4 content-read sites (re-proposal of 632 B1 / 633 A1)
     - Candidate B3 -- `_cmd_signals` reads its own parser's attributes as `args.X`, deleting 10 defensive `getattr(args, X, default)` fallbacks (re-proposal of 633 A3)
     winner: A1
-    ship: pending (not yet decided)
+    ship: PUSHED 4178108
   iter-637
     lenses: unknown
     - Candidate A1 -- `ContextSignal.summary` is still unbounded, so one long source line becomes a 5 KB "one-line" summary in `signals`, `--snapshot` and `--baseline` (re-proposal of iter 631 A2)
@@ -3488,4 +3498,4 @@ foundry directions -- proactive-loop-agent
     - Candidate B3 — `make check`: one command that runs the full public gate locally
     winner: A2
     ship: PUSHED 1328d37
-346 scouted iterations
+347 scouted iterations
